@@ -5,15 +5,16 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>[PM] Proj. Management - GTU Materials</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#0d1117;color:#e6edf3;font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;min-height:100vh;align-items:center;justify-content:center;padding:24px}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(640px 320px at 85% 6%,rgba(26,255,140,.07),transparent 70%),radial-gradient(560px 320px at 8% 2%,rgba(147,51,234,.09),transparent 70%),repeating-linear-gradient(0deg,rgba(255,255,255,.014) 0 1px,transparent 1px 3px),linear-gradient(rgba(255,255,255,.022) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.022) 1px,transparent 1px),#0a0a0a;background-size:auto,auto,auto,44px 44px,44px 44px,auto;color:#e6edf3;font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;min-height:100vh;align-items:center;justify-content:center;padding:24px}
 main{max-width:560px;width:100%;text-align:center}
 h1{font-size:28px;margin:0 0 8px}p.sub{color:#8b949e;margin:0 0 32px}
-a.card{display:block;text-decoration:none;color:#e6edf3;background:#161b22;border:1px solid #30363d;border-radius:12px;padding:20px 24px;margin:12px 0;transition:border-color .15s}
-a.card:hover{border-color:#1f6feb}
+a.card{display:block;text-decoration:none;color:#e6edf3;background:#121212;border:1px solid #262626;border-radius:12px;padding:20px 24px;margin:12px 0;transition:border-color .15s,transform .2s,box-shadow .2s}
+a.card:hover{border-color:hsl(142 100% 55%);transform:translateY(-2px);box-shadow:0 12px 24px -12px rgba(26,255,140,.35)}
 a.card b{font-size:18px;display:block}a.card span{color:#8b949e;font-size:14px}
 a.back{display:inline-block;margin-top:8px;color:#8b949e;font-size:14px;text-decoration:none}
 a.back:hover{color:#e6edf3}
 footer{margin-top:32px;color:#6e7681;font-size:13px}footer a{color:#8b949e}
+.topbar{position:fixed;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,transparent,hsl(142 100% 55%),transparent);z-index:10}
 </style>
 <!-- Google tag (gtag.js) -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-B4YRC3S20V"></script>
@@ -33,6 +34,7 @@ gtag('config', 'G-B4YRC3S20V');
 </script>
 </head>
 <body>
+<div class="topbar"></div>
 <main>
 <h1>[PM] Proj. Management</h1>
 <p class="sub">Pick what you want to open.</p>
