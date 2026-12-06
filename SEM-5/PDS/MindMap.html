@@ -1,0 +1,1142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Python for Data Science — Interactive Mind Map</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    overscroll-behavior: none;
+    background: #1e1e24;
+    color: #eceff4;
+    font-family: "JetBrains Mono", "Fira Code", "SFMono-Regular", Consolas,
+      "Liberation Mono", Menlo, monospace;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+  }
+
+  .sr-only {
+    position: absolute;
+    width: 1px; height: 1px;
+    padding: 0; margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  /* ---------- stage / world ---------- */
+  #stage {
+    position: absolute;
+    inset: 0;
+    touch-action: none;
+    cursor: grab;
+    outline: none;
+  }
+  #stage.dragging { cursor: grabbing; }
+
+  #world {
+    position: absolute;
+    left: 0; top: 0;
+    width: 0; height: 0;
+    transform-origin: 0 0;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    #world.animating { transition: transform 0.42s cubic-bezier(0.22, 0.61, 0.36, 1); }
+  }
+
+  #threads {
+    position: absolute;
+    left: 0; top: 0;
+    overflow: visible;
+    pointer-events: none;
+  }
+  .thread {
+    fill: none;
+    stroke-width: 2;
+    stroke-linecap: round;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .thread { transition: d 0.38s ease, stroke-dashoffset 0.5s ease, opacity 0.3s ease; }
+  }
+
+  #nodes { position: absolute; left: 0; top: 0; }
+
+  /* ---------- nodes ---------- */
+  .node {
+    position: absolute;
+    left: 0; top: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    width: max-content;
+    max-width: 300px;
+    margin: 0;
+    padding: 7px 14px;
+    border: 2px solid #4c566a;
+    border-radius: 999px;
+    background: #3b4252;
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 500;
+    line-height: 1.4;
+    text-align: left;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28);
+    cursor: default;
+  }
+  button.node {
+    appearance: none;
+    -webkit-appearance: none;
+    cursor: pointer;
+  }
+  .node .label { min-width: 0; overflow-wrap: break-word; }
+
+  .node .chev {
+    flex: none;
+    width: 17px; height: 17px;
+    border: 1px solid #4c566a;
+    border-radius: 50%;
+    color: #a7adba;
+    font-size: 11px;
+    line-height: 1;
+    display: grid;
+    place-items: center;
+    padding-left: 1px;
+    transition: transform 0.25s ease, border-color 0.18s ease, color 0.18s ease;
+  }
+  .node[aria-expanded="true"] .chev {
+    transform: rotate(90deg);
+    border-color: #81a1c1;
+    color: #88c0d0;
+  }
+
+  .node[data-depth="0"] {
+    max-width: 460px;
+    font-size: 19px;
+    font-weight: 700;
+    padding: 14px 30px;
+    border-color: #81a1c1;
+    box-shadow: 0 0 0 4px rgba(129, 161, 193, 0.12), 0 10px 28px rgba(0, 0, 0, 0.4);
+  }
+  .node[data-depth="1"] {
+    max-width: 330px;
+    font-size: 14.5px;
+    font-weight: 600;
+    padding: 10px 20px;
+  }
+  .node[data-depth="2"] {
+    max-width: 290px;
+    font-size: 13px;
+    padding: 8px 16px;
+  }
+  .node[data-depth="3"] {
+    max-width: 310px;
+    font-size: 12.5px;
+    padding: 7px 14px;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .node {
+      transition:
+        left 0.4s cubic-bezier(0.22, 0.61, 0.36, 1),
+        top 0.4s cubic-bezier(0.22, 0.61, 0.36, 1),
+        opacity 0.3s ease,
+        background-color 0.18s ease,
+        border-color 0.18s ease,
+        box-shadow 0.18s ease,
+        transform 0.18s ease;
+    }
+  }
+  .node.no-anim { transition: none !important; }
+
+  @media (hover: hover) {
+    button.node:hover {
+      background: #434c5e;
+      border-color: #81a1c1;
+      transform: translateY(-2px);
+      box-shadow: 0 0 0 3px rgba(129, 161, 193, 0.16), 0 6px 16px rgba(0, 0, 0, 0.35);
+    }
+    .node[data-depth="0"]:hover { border-color: #88c0d0; }
+  }
+  button.node:active { transform: scale(0.97); }
+  .node:focus-visible {
+    outline: 2px solid #88c0d0;
+    outline-offset: 3px;
+  }
+
+  /* ---------- chrome ---------- */
+  .titlebar {
+    position: fixed;
+    top: max(12px, env(safe-area-inset-top));
+    left: 14px;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    max-width: calc(100vw - 28px);
+    padding: 9px 16px;
+    background: rgba(46, 52, 64, 0.92);
+    border: 1px solid #4c566a;
+    border-radius: 999px;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+    pointer-events: none;
+  }
+  .titlebar .dot {
+    flex: none;
+    width: 9px; height: 9px;
+    border-radius: 50%;
+    background: #81a1c1;
+    box-shadow: 0 0 10px rgba(129, 161, 193, 0.8);
+  }
+  .titlebar strong {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .titlebar .sub {
+    font-size: 10.5px;
+    color: #a7adba;
+    white-space: nowrap;
+  }
+
+  .controls {
+    position: fixed;
+    right: 14px;
+    bottom: calc(14px + env(safe-area-inset-bottom));
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .controls button {
+    width: 44px; height: 44px;
+    padding: 0;
+    border-radius: 12px;
+    border: 1px solid #4c566a;
+    background: #2e3440;
+    color: #eceff4;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+    transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+  }
+  .controls button:hover { background: #3b4252; border-color: #81a1c1; }
+  .controls button:active { transform: scale(0.94); }
+  .controls button:focus-visible { outline: 2px solid #88c0d0; outline-offset: 2px; }
+  .controls svg {
+    width: 18px; height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  /* branch-direction switcher: left / both sides / right */
+  .modes {
+    position: fixed;
+    left: 50%;
+    bottom: calc(70px + env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+    z-index: 20;
+    display: flex;
+    gap: 4px;
+    padding: 4px;
+    background: #2e3440;
+    border: 1px solid #4c566a;
+    border-radius: 14px;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+  }
+  .modes button {
+    width: 40px; height: 34px;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    background: transparent;
+    color: #a7adba;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.1s ease;
+  }
+  .modes button:hover { color: #eceff4; background: #3b4252; }
+  .modes button:active { transform: scale(0.94); }
+  .modes button[aria-pressed="true"] {
+    background: #3b4252;
+    border-color: #81a1c1;
+    color: #88c0d0;
+  }
+  .modes button:focus-visible { outline: 2px solid #88c0d0; outline-offset: 2px; }
+  .modes svg {
+    width: 20px; height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .hint {
+    position: fixed;
+    left: 14px;
+    bottom: calc(14px + env(safe-area-inset-bottom));
+    z-index: 20;
+    margin: 0;
+    pointer-events: none;
+    font-size: 11px;
+    color: #a7adba;
+    background: rgba(46, 52, 64, 0.9);
+    border: 1px solid #4c566a;
+    border-radius: 999px;
+    padding: 8px 14px;
+    max-width: calc(100vw - 120px);
+  }
+
+  @media (max-width: 560px) {
+    .titlebar .sub { display: none; }
+    .titlebar strong { font-size: 12px; }
+    .hint { font-size: 9.5px; padding: 7px 10px; max-width: calc(100vw - 92px); }
+    .modes button { width: 36px; height: 32px; }
+
+    /* slimmer pills so the first two levels fit a phone screen */
+    .node[data-depth="0"] { font-size: 16px; padding: 12px 22px; max-width: 320px; }
+    .node[data-depth="1"] { font-size: 13px; padding: 9px 16px; max-width: 250px; }
+    .node[data-depth="2"] { max-width: 230px; }
+    .node[data-depth="3"] { max-width: 250px; }
+  }
+</style>
+</head>
+<body>
+
+<h1 class="sr-only">Python for Data Science — interactive mind map</h1>
+<p class="sr-only">
+  Use Tab to move between expandable topics. Press Enter or Space to expand or collapse a topic.
+  Use arrow keys to navigate: right expands or moves to the first sub-topic, left collapses or moves to the parent,
+  up and down move between sibling topics.
+  The branch direction buttons switch the map between a left-side, both-sides, and right-side layout.
+</p>
+
+<header class="titlebar" aria-hidden="true">
+  <span class="dot"></span>
+  <strong>Python for Data Science</strong>
+  <span class="sub">tap a topic to reveal the next level</span>
+</header>
+
+<main id="stage" aria-label="Interactive mind map of Python for Data Science">
+  <div id="world">
+    <svg id="threads" aria-hidden="true" focusable="false"></svg>
+    <div id="nodes"></div>
+  </div>
+</main>
+
+<p class="hint" aria-hidden="true">tap a topic to expand · drag to pan · pinch or scroll to zoom</p>
+
+<div class="controls" role="group" aria-label="Map controls">
+  <button id="zin" type="button" aria-label="Zoom in" title="Zoom in">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+  </button>
+  <button id="zout" type="button" aria-label="Zoom out" title="Zoom out">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>
+  </button>
+  <button id="zfit" type="button" aria-label="Fit map to screen" title="Fit to screen">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4"/>
+    </svg>
+  </button>
+  <button id="xall" type="button" aria-label="Expand all levels" title="Expand all levels">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9l5-5 5 5M7 15l5 5 5-5"/></svg>
+  </button>
+  <button id="call" type="button" aria-label="Collapse to first level" title="Collapse to first level">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l5 5 5-5M7 20l5-5 5 5"/></svg>
+  </button>
+</div>
+
+<div class="modes" role="group" aria-label="Branch direction">
+  <button type="button" data-mode="left" aria-label="Branches on the left side" title="Branches on the left side" aria-pressed="false">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="18.5" cy="12" r="2.2"/>
+      <path d="M16.3 12H14M14 12c-3 0-3-5.5-6-5.5H4M14 12H4M14 12c-3 0-3 5.5-6 5.5H4"/>
+    </svg>
+  </button>
+  <button type="button" data-mode="both" aria-label="Branches on both sides" title="Branches on both sides" aria-pressed="false">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="12" cy="12" r="2.2"/>
+      <path d="M9.8 12c-2.2 0-2.2-4.5-4.4-4.5H3M9.8 12H3M9.8 12c-2.2 0-2.2 4.5-4.4 4.5H3M14.2 12c2.2 0 2.2-4.5 4.4-4.5H21M14.2 12H21M14.2 12c2.2 0 2.2 4.5 4.4 4.5H21"/>
+    </svg>
+  </button>
+  <button type="button" data-mode="right" aria-label="Branches on the right side" title="Branches on the right side" aria-pressed="true">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="5.5" cy="12" r="2.2"/>
+      <path d="M7.7 12h2.3M10 12c3 0 3-5.5 6-5.5h4M10 12h10M10 12c3 0 3 5.5 6 5.5h4"/>
+    </svg>
+  </button>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* =========================================================================
+     DATA — exactly as provided (name / children). Converted below to the
+     library-style { id, topic, children } structure the renderer uses.
+     ========================================================================= */
+  var DATA = {
+    "name": "Python for Data Science",
+    "children": [
+      { "name": "Python Basics & Core Constructs", "children": [
+        { "name": "Essential Data Types", "children": [{"name": "Integer: Whole numbers (e.g., 10)"}, {"name": "Float: Decimal numbers (e.g., 3.14)"}, {"name": "String: Text, immutable"}, {"name": "Boolean: True or False"}] },
+        { "name": "Data Structures", "children": [{"name": "List: Ordered, mutable sequence"}, {"name": "Tuple: Ordered, immutable sequence"}, {"name": "Dictionary: Key-value pairs"}, {"name": "Set: Unique elements"}] },
+        { "name": "Operators", "children": [{"name": "Arithmetic: Calculations (+, -, *, /, //, %, **)"}, {"name": "Assignment: Assign or update values (=, +=, -=, *=)"}, {"name": "Comparison: Compare values (==, !=, >, <, >=, <=)"}, {"name": "Logical: Combine conditions (and, or, not)"}, {"name": "Membership: Check membership (in, not in)"}, {"name": "Identity: Check object identity (is, is not)"}, {"name": "Bitwise: Integer bit operations (&, |, ^, ~, <<, >>)"}] },
+        { "name": "Control Flow & Functions", "children": [{"name": "Decisions: if, elif, else"}, {"name": "Loops: for and while"}, {"name": "Loop Control: break, continue, pass"}, {"name": "Functions: Defined using def, return results"}, {"name": "Recursion: Function calling itself with base case"}] },
+        { "name": "String Usage & Operations", "children": [{"name": "Slicing: text[start:stop:step]"}, {"name": "Methods: upper(), lower(), replace(), split()"}] }
+      ]},
+      { "name": "File Handling, Exceptions & MySQL", "children": [
+        { "name": "File Operations", "children": [{"name": "Modes: Read (r), Write (w), Append (a), Binary (b), Text (t)"}, {"name": "Context Manager: with open(...) closes automatically"}] },
+        { "name": "Exception Handling", "children": [{"name": "Blocks: try, except, else, finally"}, {"name": "Manual Error: raise for custom exceptions"}] },
+        { "name": "Python-MySQL Operations", "children": [{"name": "Workflow: Connect → Cursor → Execute → Fetch → Close"}, {"name": "Best Practice: Parameterized SQL queries"}] }
+      ]},
+      { "name": "Data Science Life Cycle & EDA", "children": [
+        { "name": "Data Science Life Cycle", "children": [{"name": "Stages: Define problem, Collect data, Clean, EDA, Model, Evaluate, Deploy, Monitor"}] },
+        { "name": "Exploratory Data Analysis (EDA)", "children": [{"name": "Purpose: Discover patterns, outliers, and missing values"}, {"name": "Analysis Types: Univariate, Bivariate, Multivariate"}] },
+        { "name": "Descriptive Statistics", "children": [{"name": "Central Tendency: Mean, Median, Mode"}, {"name": "Dispersion: Range, Variance, Standard deviation, IQR"}, {"name": "Distribution Shape: Skewness and Kurtosis"}, {"name": "Covariance: Measures joint co-movement"}, {"name": "Correlation: Strength and direction (r: -1 to +1)"}] },
+        { "name": "Measurement Scales", "children": [{"name": "Nominal: Categories without order (Blood group)"}, {"name": "Ordinal: Categories with order (Low, medium, high)"}, {"name": "Interval: Equal intervals, no true zero (Temperature in °C)"}, {"name": "Ratio: Equal intervals and true zero (Height, weight)"}] }
+      ]},
+      { "name": "Python Libraries for Data Science", "children": [
+        { "name": "NumPy", "children": [{"name": "Core Structure: ndarray"}, {"name": "Purpose: Numerical computing and multidimensional arrays"}] },
+        { "name": "Pandas", "children": [{"name": "Core Structure: Series and DataFrames"}, {"name": "Purpose: Tabular data handling, cleaning, and grouping"}] },
+        { "name": "Scikit-Learn", "children": [{"name": "Supervised Learning: Classification and Regression"}, {"name": "Unsupervised Learning: Pattern discovery without labels"}, {"name": "Workflow: fit to train, predict; fit_transform for proper"}] },
+        { "name": "SciPy & BeautifulSoup", "children": [{"name": "SciPy: Scientific computing and statistical functions"}, {"name": "BeautifulSoup: Extracting data from HTML or XML documents"}] }
+      ]},
+      { "name": "Probability & Inferential Statistics", "children": [
+        { "name": "Probability Rules", "children": [{"name": "Bounds: 0 <= P(A) <= 1"}, {"name": "Complement: P(A') = 1 - P(A)"}, {"name": "Distributions: Binomial, Poisson, Normal, Exponential"}, {"name": "Functions: PDF (discrete), PDF continuous, CDF (cumulative)"}] },
+        { "name": "Sampling & Estimation", "children": [{"name": "Techniques: Simple random, Systematic, Stratified, Cluster"}, {"name": "Central Limit Theorem: Sample mean becomes normal as size grows"}, {"name": "Estimation: Point estimation vs Interval estimation"}] },
+        { "name": "Hypothesis Testing", "children": [{"name": "Procedure: Null (H0) vs Alternative (H1) hypothesis"}, {"name": "Decision Rule: Reject H0 if p-value < alpha"}] }
+      ]},
+      { "name": "Data Preparation & Wrangling", "children": [
+        { "name": "Missing Data Handling", "children": [{"name": "Detection: isnull(), info(), sum()"}, {"name": "Imputation: Mean, Median, Mode, Forward/backward fill"}, {"name": "Removal: dropna() and drop()"}, {"name": "Encoding: Missing indicator columns"}] },
+        { "name": "Categorical Encoding", "children": [{"name": "Label Encoding: Assign numbers to categories"}, {"name": "One-Hot Encoding: Binary indicator columns via get_dummies()"}] },
+        { "name": "Wrangling & Scaling", "children": [{"name": "Operations: Duplicates removal, sorting, grouping, concatenation"}, {"name": "Outliers: IQR method (Q1 - 1.5*IQR, Q3 + 1.5*IQR)"}, {"name": "Normalization: Min-Max scaling to [0, 1]"}, {"name": "Standardization: Z-score scaling (mean=0, std=1)"}] }
+      ]},
+      { "name": "Data Visualization", "children": [
+        { "name": "Matplotlib", "children": [{"name": "Plot Types: Line, Bar, Histogram, Pie, Boxplot, Scatter"}, {"name": "Customization: Title, xlabel, ylabel, legend, annotations, grid"}, {"name": "Subplots: plt.subplots for multiple axes"}] },
+        { "name": "Seaborn", "children": [{"name": "Purpose: High-level statistical visualization built on Matplotlib"}] }
+      ]}
+    ]
+  };
+
+  /* =========================================================================
+     MODEL — convert name -> topic, assign ids, colours, initial state
+     ========================================================================= */
+  var PALETTE = ['#8fbcbb', '#88c0d0', '#81a1c1', '#b48ead', '#a3be8c', '#ebcb8b', '#d08770'];
+  var GAPY = { 0: 70, 1: 30, 2: 20, 3: 14 };   /* vertical gap below a node of this depth */
+  var GAPX = { 0: 70, 1: 56, 2: 56 };          /* horizontal gap after a column of this depth */
+  var STAGGER = 26;                            /* each end point sits further along its thread */
+
+  var all = [];
+  var byId = {};
+  var uid = 0;
+
+  function convert(name, children, depth, parent, idx, color) {
+    var node = {
+      id: 'n' + (uid++),
+      topic: name,
+      depth: depth,
+      parent: parent,
+      idx: idx,
+      color: color,
+      side: 'R',
+      children: [],
+      expanded: depth === 0,   /* start with only the first level revealed */
+      visible: false,
+      el: null, w: 0, h: 0, x: 0, y: 0, cy: 0
+    };
+    all.push(node);
+    byId[node.id] = node;
+    var kids = children || [];
+    for (var i = 0; i < kids.length; i++) {
+      node.children.push(convert(
+        kids[i].name, kids[i].children, depth + 1, node, i,
+        depth === 0 ? PALETTE[i % PALETTE.length] : color
+      ));
+    }
+    return node;
+  }
+  var root = convert(DATA.name, DATA.children, 0, null, 0, '#88c0d0');
+
+  /* =========================================================================
+     DOM
+     ========================================================================= */
+  var stage = document.getElementById('stage');
+  var world = document.getElementById('world');
+  var svg = document.getElementById('threads');
+  var layer = document.getElementById('nodes');
+  var SVGNS = 'http://www.w3.org/2000/svg';
+
+  var pan = { x: 0, y: 0 };
+  var scale = 1;
+  var animT = null;
+  var dragMoved = false;
+  var userMoved = false;
+
+  /* build every node element once (hidden), so text metrics and the column
+     positions are stable no matter which branches are revealed */
+  all.forEach(function (n) {
+    var toggleable = n.depth > 0 && n.children.length > 0;
+    var el = document.createElement(toggleable ? 'button' : 'div');
+    if (toggleable) el.type = 'button';
+    el.className = 'node' + (n.children.length ? '' : ' leaf') + (n.depth === 0 ? ' root' : '');
+    el.setAttribute('data-depth', String(n.depth));
+    el.setAttribute('data-nid', n.id);
+
+    var label = document.createElement('span');
+    label.className = 'label';
+    label.textContent = n.topic;
+    el.appendChild(label);
+
+    if (toggleable) {
+      var chev = document.createElement('span');
+      chev.className = 'chev';
+      chev.setAttribute('aria-hidden', 'true');
+      chev.textContent = '\u203A';
+      el.appendChild(chev);
+      el.setAttribute('aria-expanded', String(n.expanded));
+      el.addEventListener('click', function () {
+        if (dragMoved) { dragMoved = false; return; }
+        toggle(n);
+      });
+    }
+
+    el.style.visibility = 'hidden';
+    el.style.opacity = '0';
+    layer.appendChild(el);
+    n.el = el;
+  });
+
+  function measureAll() {
+    all.forEach(function (n) {
+      n.w = n.el.offsetWidth;
+      n.h = n.el.offsetHeight;
+    });
+  }
+  measureAll();
+
+  /* =========================================================================
+     SIDE MODES — 'right' | 'both' | 'left'  (the old library's direction
+     1 / 0 / 2). Columns are computed per side so both-side layouts stay tidy.
+     ========================================================================= */
+  var sideMode = 'right';
+  var colR = [0, 0, 0, 0];   /* left edge of each right-side column (depth 1..3) */
+  var rbL = [0, 0, 0, 0];    /* right edge of each left-side column  (depth 1..3) */
+
+  function countDesc(n) {
+    var c = 0;
+    for (var i = 0; i < n.children.length; i++) c += 1 + countDesc(n.children[i]);
+    return c;
+  }
+
+  function assignSides() {
+    var kids = root.children;
+    if (sideMode === 'both') {
+      /* greedy balance on a static size measure, so sides never flip while
+         the user expands branches */
+      var sumR = 0, sumL = 0;
+      kids.forEach(function (k) {
+        var c = countDesc(k);
+        if (sumR <= sumL) { k.side = 'R'; sumR += c; }
+        else { k.side = 'L'; sumL += c; }
+      });
+    } else {
+      var s = sideMode === 'left' ? 'L' : 'R';
+      kids.forEach(function (k) { k.side = s; });
+    }
+    all.forEach(function (n) { if (n.depth >= 2) n.side = n.parent.side; });
+    computeColumns();
+  }
+
+  function computeColumns() {
+    var maxWR = [0, 0, 0, 0], maxWL = [0, 0, 0, 0];
+    all.forEach(function (n) {
+      if (n.depth === 0) return;
+      if (n.side === 'L') { if (n.w > maxWL[n.depth]) maxWL[n.depth] = n.w; }
+      else if (n.w > maxWR[n.depth]) maxWR[n.depth] = n.w;
+    });
+    colR[1] = root.w + GAPX[0];
+    colR[2] = colR[1] + maxWR[1] + GAPX[1];
+    colR[3] = colR[2] + maxWR[2] + GAPX[2];
+    rbL[1] = -GAPX[0];
+    rbL[2] = rbL[1] - maxWL[1] - GAPX[1];
+    rbL[3] = rbL[2] - maxWL[2] - GAPX[2];
+  }
+  assignSides();
+
+  /* =========================================================================
+     LAYOUT — tidy left-to-right tree; end points fan out along their threads
+     ========================================================================= */
+  function stackH(list) {
+    var s = 0;
+    for (var i = 0; i < list.length; i++) s += subtreeH(list[i]);
+    return s;
+  }
+
+  /* children of a node as vertical stacks — only the root splits into one
+     stack per side in 'both' mode; everywhere else it is a single stack */
+  function childGroups(n) {
+    if (n === root && sideMode === 'both') {
+      return [
+        n.children.filter(function (c) { return c.side !== 'L'; }),
+        n.children.filter(function (c) { return c.side === 'L'; })
+      ];
+    }
+    return [n.children];
+  }
+
+  function subtreeH(n) {
+    var self = n.h + GAPY[n.depth];
+    if (!n.expanded || !n.children.length) return self;
+    var groups = childGroups(n), m = self;
+    for (var g = 0; g < groups.length; g++) {
+      var s = stackH(groups[g]);
+      if (s > m) m = s;
+    }
+    return m;
+  }
+
+  function place(n, top) {
+    var H = subtreeH(n);
+    if (!n.expanded || !n.children.length) {
+      n.cy = top + H / 2;
+    } else {
+      var cy = top + H / 2;
+      var groups = childGroups(n);
+      for (var g = 0; g < groups.length; g++) {
+        var y = cy - stackH(groups[g]) / 2;
+        for (var i = 0; i < groups[g].length; i++) {
+          place(groups[g][i], y);
+          y += subtreeH(groups[g][i]);
+        }
+      }
+      n.cy = cy;
+    }
+    if (n.depth === 0) {
+      n.x = 0;
+    } else if (n.side === 'L') {
+      /* mirrored: threads attach on the right edge, end points trail left */
+      n.x = n.depth === 3 ? rbL[3] - n.idx * STAGGER - n.w : rbL[n.depth] - n.w;
+    } else {
+      n.x = n.depth === 3 ? colR[3] + n.idx * STAGGER : colR[n.depth];
+    }
+    n.y = n.cy - n.h / 2;
+  }
+
+  function collect() {
+    var out = [];
+    (function walk(n) {
+      out.push(n);
+      if (n.expanded) {
+        for (var i = 0; i < n.children.length; i++) walk(n.children[i]);
+      }
+    })(root);
+    return out;
+  }
+
+  function subtreeOf(n) {
+    var list = [];
+    (function w(x) {
+      list.push(x);
+      if (x.expanded) {
+        for (var i = 0; i < x.children.length; i++) w(x.children[i]);
+      }
+    })(n);
+    return list;
+  }
+
+  function bboxOf(list) {
+    var b = { x: Infinity, y: Infinity, w: 0, h: 0 };
+    var maxX = -Infinity, maxY = -Infinity;
+    for (var i = 0; i < list.length; i++) {
+      var n = list[i];
+      if (n.x < b.x) b.x = n.x;
+      if (n.y < b.y) b.y = n.y;
+      if (n.x + n.w > maxX) maxX = n.x + n.w;
+      if (n.y + n.h > maxY) maxY = n.y + n.h;
+    }
+    b.w = maxX - b.x;
+    b.h = maxY - b.y;
+    return b;
+  }
+
+  /* =========================================================================
+     RENDER
+     ========================================================================= */
+  var edgeEls = {};
+
+  function render() {
+    var vis = collect();
+    var visSet = {};
+    for (var i = 0; i < vis.length; i++) visSet[vis[i].id] = true;
+
+    place(root, 0);
+
+    vis.forEach(function (n) {
+      var el = n.el;
+      var wasHidden = !n.visible;
+      n.visible = true;
+      if (wasHidden) {
+        /* grow out of the parent so the reveal reads as "thread extends" */
+        var p = n.parent || n;
+        el.classList.add('no-anim');
+        el.style.visibility = 'visible';
+        el.style.left = (n.side === 'L' ? p.x - n.w * 0.5 : p.x + p.w * 0.5) + 'px';
+        el.style.top = (p.cy - n.h / 2) + 'px';
+        el.style.opacity = '0';
+        void el.offsetWidth;
+        el.classList.remove('no-anim');
+      }
+      el.style.pointerEvents = 'auto';
+      el.style.zIndex = String(10 + n.depth);
+      el.style.left = n.x + 'px';
+      el.style.top = n.y + 'px';
+      el.style.opacity = '1';
+    });
+
+    all.forEach(function (n) {
+      if (visSet[n.id] || !n.visible) return;
+      n.visible = false;
+      var el = n.el;
+      el.style.opacity = '0';
+      el.style.pointerEvents = 'none';
+      setTimeout(function () {
+        if (!n.visible) el.style.visibility = 'hidden';
+      }, 340);
+    });
+
+    drawEdges(vis);
+
+    /* keep keyboard focus inside the visible tree */
+    var ae = document.activeElement;
+    if (ae && ae.classList && ae.classList.contains('node') &&
+        !visSet[ae.getAttribute('data-nid')]) {
+      var first = root.children[0];
+      if (first && first.el && first.el.focus) first.el.focus();
+    }
+  }
+
+  function drawEdges(vis) {
+    var minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    vis.forEach(function (n) {
+      if (n.x < minX) minX = n.x;
+      if (n.y < minY) minY = n.y;
+      if (n.x + n.w > maxX) maxX = n.x + n.w;
+      if (n.y + n.h > maxY) maxY = n.y + n.h;
+    });
+    var pad = 140;
+    var ox = minX - pad, oy = minY - pad;
+    var w = (maxX - minX) + pad * 2, h = (maxY - minY) + pad * 2;
+
+    svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
+    svg.setAttribute('width', String(w));
+    svg.setAttribute('height', String(h));
+    svg.style.left = ox + 'px';
+    svg.style.top = oy + 'px';
+    svg.style.width = w + 'px';
+    svg.style.height = h + 'px';
+
+    var seen = {};
+    vis.forEach(function (n) {
+      if (!n.parent) return;
+      seen[n.id] = true;
+      var p = n.parent;
+      var y1 = p.cy, y2 = n.cy;
+      var x1, x2, sgn;
+      if (n.side === 'L') { x1 = p.x; x2 = n.x + n.w; sgn = -1; }
+      else { x1 = p.x + p.w; x2 = n.x; sgn = 1; }
+      var dx = Math.max(46, Math.abs(x2 - x1) * 0.5);
+      var c1x = x1 + sgn * dx, c2x = x2 - sgn * dx;
+      var d = 'M' + (x1 - ox).toFixed(1) + ' ' + (y1 - oy).toFixed(1) +
+              ' C' + (c1x - ox).toFixed(1) + ' ' + (y1 - oy).toFixed(1) +
+              ', ' + (c2x - ox).toFixed(1) + ' ' + (y2 - oy).toFixed(1) +
+              ', ' + (x2 - ox).toFixed(1) + ' ' + (y2 - oy).toFixed(1);
+
+      var path = edgeEls[n.id];
+      if (!path) {
+        path = document.createElementNS(SVGNS, 'path');
+        path.setAttribute('class', 'thread');
+        path.setAttribute('pathLength', '1');
+        path.style.stroke = n.color;
+        path.style.opacity = '0.55';
+        path.style.strokeDasharray = '1';
+        path.style.strokeDashoffset = '1';
+        svg.appendChild(path);
+        edgeEls[n.id] = path;
+        var pp = path;
+        requestAnimationFrame(function () { pp.style.strokeDashoffset = '0'; });
+      }
+      path.setAttribute('d', d);
+    });
+
+    Object.keys(edgeEls).forEach(function (id) {
+      if (seen[id]) return;
+      var path = edgeEls[id];
+      delete edgeEls[id];
+      path.style.opacity = '0';
+      setTimeout(function () {
+        if (path.parentNode) path.parentNode.removeChild(path);
+      }, 320);
+    });
+  }
+
+  /* =========================================================================
+     VIEW — pan / zoom / fit / framing
+     ========================================================================= */
+  function clampScale(s) { return Math.max(0.15, Math.min(3, s)); }
+
+  function apply(animate) {
+    if (animate) {
+      world.classList.add('animating');
+      if (animT) clearTimeout(animT);
+      animT = setTimeout(function () { world.classList.remove('animating'); }, 480);
+    }
+    world.style.transform = 'translate(' + pan.x + 'px,' + pan.y + 'px) scale(' + scale + ')';
+  }
+
+  function zoomAt(cx, cy, f, animate) {
+    var s2 = clampScale(scale * f);
+    var wx = (cx - pan.x) / scale;
+    var wy = (cy - pan.y) / scale;
+    scale = s2;
+    pan.x = cx - wx * scale;
+    pan.y = cy - wy * scale;
+    apply(animate);
+  }
+
+  function fit(animate, floor) {
+    var vis = collect();
+    if (!vis.length) return;
+    var b = bboxOf(vis);
+    var m = 26, top = 84;
+    var vw = window.innerWidth, vh = window.innerHeight, bottom = vh - m;
+    var s = Math.min(
+      (vw - 2 * m) / Math.max(b.w, 1),
+      (bottom - top) / Math.max(b.h, 1),
+      1.05
+    );
+    s = clampScale(Math.max(s, floor || 0));
+    scale = s;
+    pan.x = vw / 2 - (b.x + b.w / 2) * s;
+    pan.y = (top + bottom) / 2 - (b.y + b.h / 2) * s;
+    apply(animate);
+  }
+
+  /* phones: keep the first level readable instead of shrinking it to fit */
+  function levelFloor() { return window.innerWidth < 640 ? 0.55 : 0; }
+
+  function ensureVisible(b) {
+    /* smallest movement that reveals the box: pan a little, and only zoom
+       out when the content is taller than the viewport */
+    var m = 26, rm = 84, top = 84;   /* rm keeps the control column clear */
+    var vw = window.innerWidth, vh = window.innerHeight, bottom = vh - m;
+    var x1 = pan.x + b.x * scale;
+    var y1 = pan.y + b.y * scale;
+    var x2 = pan.x + (b.x + b.w) * scale;
+    var y2 = pan.y + (b.y + b.h) * scale;
+    if (x1 >= m && y1 >= top && x2 <= vw - rm && y2 <= bottom) return;
+
+    if (b.h * scale > bottom - top) {
+      var s = clampScale(Math.min(scale, (bottom - top) / Math.max(b.h, 1)));
+      scale = s;
+      pan.x = vw / 2 - (b.x + b.w / 2) * s;
+      pan.y = (top + bottom) / 2 - (b.y + b.h / 2) * s;
+      apply(true);
+      return;
+    }
+
+    var dx = 0, dy = 0;
+    if (x2 > vw - rm) dx = (vw - rm) - x2;
+    else if (x1 < m) dx = m - x1;
+    if (y2 > bottom) dy = bottom - y2;
+    else if (y1 < top) dy = top - y1;
+    pan.x += dx;
+    pan.y += dy;
+    apply(true);
+  }
+
+  /* =========================================================================
+     INTERACTION — expand / collapse
+     ========================================================================= */
+  function ancestorsOf(n) {
+    var a = [];
+    var p = n.parent;
+    while (p) { a.push(p); p = p.parent; }
+    return a;
+  }
+
+  function toggle(n) {
+    /* keep the toggled node at the same on-screen spot: the map grows
+       around it instead of jumping */
+    var ox = n.x, oy = n.y;
+    n.expanded = !n.expanded;
+    if (n.el.setAttribute && n.children.length) n.el.setAttribute('aria-expanded', String(n.expanded));
+    render();
+    pan.x += (ox - n.x) * scale;
+    pan.y += (oy - n.y) * scale;
+    apply(true);
+
+    if (n.expanded) {
+      /* if a modest zoom-out keeps the root and the revealed branch on one
+         screen, do that; otherwise pan towards the new sub-points */
+      var m = 26, rm = 84;
+      var ctx = bboxOf([root].concat(ancestorsOf(n), subtreeOf(n)));
+      var s2 = Math.min(scale, (window.innerWidth - m - rm) / ctx.w);
+      if (s2 < scale && s2 >= scale * 0.75) {
+        var keepY = pan.y + n.cy * scale;
+        scale = clampScale(s2);
+        pan.x = m - ctx.x * scale;
+        pan.y = keepY - n.cy * scale;
+        apply(true);
+      } else {
+        ensureVisible(bboxOf(subtreeOf(n)));
+      }
+    } else {
+      ensureVisible(bboxOf([n]));
+    }
+  }
+
+  function setAll(expanded) {
+    all.forEach(function (n) {
+      if (n.depth === 0) return;
+      n.expanded = expanded;
+      if (n.el.setAttribute && n.children.length) n.el.setAttribute('aria-expanded', String(expanded));
+    });
+    render();
+    fit(true, expanded ? 0 : levelFloor());
+  }
+
+  /* =========================================================================
+     POINTER INPUT — one finger / mouse drag pans, two fingers pinch-zoom,
+     a short tap (no movement) toggles the node under it
+     ========================================================================= */
+  var active = {};      /* pointerId -> {x, y} */
+  var activeCount = 0;
+  var panStart = null;
+  var pinch = null;
+
+  function pos(e) { return { x: e.clientX, y: e.clientY }; }
+  function dist(a, b) {
+    var dx = a.x - b.x, dy = a.y - b.y;
+    return Math.sqrt(dx * dx + dy * dy);
+  }
+
+  function onDown(e) {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    userMoved = true;
+    world.classList.remove('animating');
+    stage.classList.add('dragging');
+    active[e.pointerId] = pos(e);
+    activeCount++;
+
+    if (activeCount === 1) {
+      panStart = { x: e.clientX, y: e.clientY, px: pan.x, py: pan.y };
+      dragMoved = false;
+      pinch = null;
+    } else if (activeCount === 2) {
+      var pts = [];
+      for (var k in active) pts.push(active[k]);
+      pinch = { d: Math.max(dist(pts[0], pts[1]), 1) };
+      panStart = null;
+    } else {
+      pinch = null;
+    }
+
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
+  }
+
+  function onMove(e) {
+    if (!(e.pointerId in active)) return;
+    active[e.pointerId] = pos(e);
+
+    if (activeCount >= 2 && pinch) {
+      var pts = [];
+      for (var k in active) pts.push(active[k]);
+      if (pts.length >= 2) {
+        var d = Math.max(dist(pts[0], pts[1]), 1);
+        var mid = { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 };
+        var f = d / pinch.d;
+        pinch.d = d;
+        zoomAt(mid.x, mid.y, f, false);
+        dragMoved = true;
+      }
+      if (e.cancelable) e.preventDefault();
+      return;
+    }
+
+    if (panStart) {
+      var dx = e.clientX - panStart.x;
+      var dy = e.clientY - panStart.y;
+      if (Math.abs(dx) + Math.abs(dy) > 6) dragMoved = true;
+      pan.x = panStart.px + dx;
+      pan.y = panStart.py + dy;
+      apply(false);
+      if (e.cancelable) e.preventDefault();
+    }
+  }
+
+  function onUp(e) {
+    if (!(e.pointerId in active)) return;
+    delete active[e.pointerId];
+    activeCount--;
+
+    if (activeCount === 0) {
+      panStart = null;
+      pinch = null;
+      stage.classList.remove('dragging');
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
+      /* a click (if any) fires right after pointerup; clear the drag flag
+         afterwards so keyboard activation is never swallowed by a stale flag */
+      setTimeout(function () { dragMoved = false; }, 0);
+    } else if (activeCount === 1) {
+      var rest = null;
+      for (var k in active) rest = active[k];
+      panStart = { x: rest.x, y: rest.y, px: pan.x, py: pan.y };
+      pinch = null;
+    }
+  }
+
+  stage.addEventListener('pointerdown', onDown);
+  window.addEventListener('blur', function () {
+    active = {}; activeCount = 0; panStart = null; pinch = null;
+    stage.classList.remove('dragging');
+  });
+
+  stage.addEventListener('wheel', function (e) {
+    e.preventDefault();
+    userMoved = true;
+    world.classList.remove('animating');
+    var f = Math.exp(-e.deltaY * 0.0016);
+    zoomAt(e.clientX, e.clientY, f, false);
+  }, { passive: false });
+
+  stage.addEventListener('dblclick', function (e) {
+    if (e.target.closest && e.target.closest('.node')) return;
+    e.preventDefault();
+    userMoved = true;
+    zoomAt(e.clientX, e.clientY, 1.6, true);
+  });
+
+  stage.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
+
+  /* =========================================================================
+     KEYBOARD — arrows expand / collapse / move between visible siblings
+     ========================================================================= */
+  function firstFocusable(n) {
+    for (var i = 0; i < n.children.length; i++) {
+      var c = n.children[i];
+      if (c.visible && c.el.tagName === 'BUTTON') return c.el;
+    }
+    return null;
+  }
+
+  layer.addEventListener('keydown', function (e) {
+    var el = e.target;
+    if (!el.classList || !el.classList.contains('node')) return;
+    var n = byId[el.getAttribute('data-nid')];
+    if (!n) return;
+
+    if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      if (!n.expanded) { toggle(n); return; }
+      var f = firstFocusable(n);
+      if (f) f.focus();
+    } else if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      if (n.expanded) { toggle(n); return; }
+      if (n.parent && n.parent.el && n.parent.el.focus) n.parent.el.focus();
+    } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      var sibs = n.parent ? n.parent.children.filter(function (c) {
+        return c.visible && c.el.tagName === 'BUTTON';
+      }) : [];
+      var i = sibs.indexOf(n);
+      if (i >= 0 && sibs.length) {
+        var next = sibs[(i + (e.key === 'ArrowDown' ? 1 : -1) + sibs.length) % sibs.length];
+        next.el.focus();
+      }
+    }
+  });
+
+  /* =========================================================================
+     CONTROLS
+     ========================================================================= */
+  document.getElementById('zin').addEventListener('click', function () {
+    userMoved = true;
+    zoomAt(window.innerWidth / 2, window.innerHeight / 2, 1.35, true);
+  });
+  document.getElementById('zout').addEventListener('click', function () {
+    userMoved = true;
+    zoomAt(window.innerWidth / 2, window.innerHeight / 2, 1 / 1.35, true);
+  });
+  document.getElementById('zfit').addEventListener('click', function () {
+    userMoved = true;
+    fit(true, 0);
+  });
+  document.getElementById('xall').addEventListener('click', function () {
+    userMoved = true;
+    setAll(true);
+  });
+  document.getElementById('call').addEventListener('click', function () {
+    userMoved = true;
+    setAll(false);
+  });
+
+  /* ---- branch direction: left / both sides / right ---- */
+  function setMode(mode) {
+    if (mode === sideMode) return;
+    sideMode = mode;
+    userMoved = true;
+    assignSides();
+    render();
+    fit(true, levelFloor());
+    var btns = document.querySelectorAll('.modes button');
+    for (var i = 0; i < btns.length; i++) {
+      btns[i].setAttribute('aria-pressed', String(btns[i].getAttribute('data-mode') === mode));
+    }
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('.modes button'), function (b) {
+    b.addEventListener('click', function () { setMode(b.getAttribute('data-mode')); });
+  });
+
+  var rT = null;
+  window.addEventListener('resize', function () {
+    if (rT) clearTimeout(rT);
+    rT = setTimeout(function () {
+      if (!userMoved) fit(true, levelFloor());
+    }, 160);
+  });
+
+  /* =========================================================================
+     GO
+     ========================================================================= */
+  render();
+  fit(false, levelFloor());
+})();
+</script>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a65e53991f3ad17a',t:'MTc5NjU5MTk0Mg=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a65e53991f3ad17a',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
