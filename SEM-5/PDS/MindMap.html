@@ -268,6 +268,10 @@
     width: 20px; height: 1px;
     background: #4c566a;
   }
+
+  #twrap svg { transition: transform 0.2s ease; }
+  .controls.collapsed #twrap svg { transform: rotate(180deg); }
+  .controls.collapsed > *:not(#twrap) { display: none; }
   .modes button {
     width: 30px; height: 30px;
     padding: 0;
@@ -297,26 +301,10 @@
     stroke-linejoin: round;
   }
 
-  .hint {
-    position: fixed;
-    left: 14px;
-    bottom: calc(14px + env(safe-area-inset-bottom));
-    z-index: 20;
-    margin: 0;
-    pointer-events: none;
-    font-size: 11px;
-    color: #a7adba;
-    background: rgba(46, 52, 64, 0.9);
-    border: 1px solid #4c566a;
-    border-radius: 999px;
-    padding: 8px 14px;
-    max-width: calc(100vw - 120px);
-  }
 
   @media (max-width: 560px) {
     .titlebar .sub { display: none; }
     .titlebar strong { font-size: 12px; }
-    .hint { font-size: 9.5px; padding: 7px 10px; max-width: calc(100vw - 92px); }
 
     /* slimmer pills so the first two levels fit a phone screen */
     .node[data-depth="0"] { font-size: 16px; padding: 12px 22px; max-width: 320px; }
@@ -349,9 +337,11 @@
   </div>
 </main>
 
-<p class="hint" aria-hidden="true">tap a topic to expand · drag to pan · pinch or scroll to zoom</p>
 
 <div class="controls" role="group" aria-label="Map controls">
+  <button id="twrap" type="button" aria-label="Hide toolbar" title="Hide toolbar" aria-expanded="true">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>
+  </button>
   <div class="modes" role="group" aria-label="Branch direction">
   <button type="button" data-mode="left" aria-label="Branches on the left side" title="Branches on the left side" aria-pressed="false">
     <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -1111,6 +1101,16 @@
   document.getElementById('call').addEventListener('click', function () {
     userMoved = true;
     setAll(false);
+  });
+
+  /* ---- wrap button: collapse / expand the toolbar ---- */
+  document.getElementById('twrap').addEventListener('click', function () {
+    var bar = document.querySelector('.controls');
+    var collapsed = bar.classList.toggle('collapsed');
+    var b = document.getElementById('twrap');
+    b.setAttribute('aria-expanded', String(!collapsed));
+    b.setAttribute('aria-label', collapsed ? 'Show toolbar' : 'Hide toolbar');
+    b.setAttribute('title', collapsed ? 'Show toolbar' : 'Hide toolbar');
   });
 
   /* ---- branch direction: left / both sides / right ---- */
