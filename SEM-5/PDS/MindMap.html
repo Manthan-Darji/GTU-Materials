@@ -213,31 +213,36 @@
 
   .controls {
     position: fixed;
-    right: 14px;
-    bottom: calc(14px + env(safe-area-inset-bottom));
+    left: 14px;
+    top: calc(max(12px, env(safe-area-inset-top)) + 52px);
     z-index: 20;
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    align-items: center;
+    gap: 4px;
+    padding: 4px;
+    background: rgba(46, 52, 64, 0.92);
+    border: 1px solid #4c566a;
+    border-radius: 12px;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
   }
   .controls button {
-    width: 44px; height: 44px;
+    width: 30px; height: 30px;
     padding: 0;
-    border-radius: 12px;
-    border: 1px solid #4c566a;
-    background: #2e3440;
+    border-radius: 8px;
+    border: 1px solid transparent;
+    background: transparent;
     color: #eceff4;
     display: grid;
     place-items: center;
     cursor: pointer;
-    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
     transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
   }
   .controls button:hover { background: #3b4252; border-color: #81a1c1; }
   .controls button:active { transform: scale(0.94); }
   .controls button:focus-visible { outline: 2px solid #88c0d0; outline-offset: 2px; }
   .controls svg {
-    width: 18px; height: 18px;
+    width: 15px; height: 15px;
     fill: none;
     stroke: currentColor;
     stroke-width: 2;
@@ -247,24 +252,27 @@
 
   /* branch-direction switcher: left / both sides / right */
   .modes {
-    position: fixed;
-    left: 50%;
-    bottom: calc(70px + env(safe-area-inset-bottom));
-    transform: translateX(-50%);
-    z-index: 20;
+    position: static;
+    transform: none;
     display: flex;
+    flex-direction: column;
     gap: 4px;
-    padding: 4px;
-    background: #2e3440;
-    border: 1px solid #4c566a;
-    border-radius: 14px;
-    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+    padding: 0;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .tdiv {
+    width: 20px; height: 1px;
+    background: #4c566a;
   }
   .modes button {
-    width: 40px; height: 34px;
+    width: 30px; height: 30px;
     padding: 0;
     border: 1px solid transparent;
-    border-radius: 10px;
+    border-radius: 8px;
     background: transparent;
     color: #a7adba;
     display: grid;
@@ -281,7 +289,7 @@
   }
   .modes button:focus-visible { outline: 2px solid #88c0d0; outline-offset: 2px; }
   .modes svg {
-    width: 20px; height: 20px;
+    width: 15px; height: 15px;
     fill: none;
     stroke: currentColor;
     stroke-width: 1.8;
@@ -309,7 +317,6 @@
     .titlebar .sub { display: none; }
     .titlebar strong { font-size: 12px; }
     .hint { font-size: 9.5px; padding: 7px 10px; max-width: calc(100vw - 92px); }
-    .modes button { width: 36px; height: 32px; }
 
     /* slimmer pills so the first two levels fit a phone screen */
     .node[data-depth="0"] { font-size: 16px; padding: 12px 22px; max-width: 320px; }
@@ -345,26 +352,7 @@
 <p class="hint" aria-hidden="true">tap a topic to expand · drag to pan · pinch or scroll to zoom</p>
 
 <div class="controls" role="group" aria-label="Map controls">
-  <button id="zin" type="button" aria-label="Zoom in" title="Zoom in">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-  </button>
-  <button id="zout" type="button" aria-label="Zoom out" title="Zoom out">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>
-  </button>
-  <button id="zfit" type="button" aria-label="Fit map to screen" title="Fit to screen">
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4"/>
-    </svg>
-  </button>
-  <button id="xall" type="button" aria-label="Expand all levels" title="Expand all levels">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9l5-5 5 5M7 15l5 5 5-5"/></svg>
-  </button>
-  <button id="call" type="button" aria-label="Collapse to first level" title="Collapse to first level">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l5 5 5-5M7 20l5-5 5 5"/></svg>
-  </button>
-</div>
-
-<div class="modes" role="group" aria-label="Branch direction">
+  <div class="modes" role="group" aria-label="Branch direction">
   <button type="button" data-mode="left" aria-label="Branches on the left side" title="Branches on the left side" aria-pressed="false">
     <svg viewBox="0 0 24 24" aria-hidden="true">
       <circle cx="18.5" cy="12" r="2.2"/>
@@ -384,6 +372,26 @@
     </svg>
   </button>
 </div>
+  <span class="tdiv" aria-hidden="true"></span>
+  <button id="zin" type="button" aria-label="Zoom in" title="Zoom in">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+  </button>
+  <button id="zout" type="button" aria-label="Zoom out" title="Zoom out">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>
+  </button>
+  <button id="zfit" type="button" aria-label="Fit map to screen" title="Fit to screen">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4"/>
+    </svg>
+  </button>
+  <button id="xall" type="button" aria-label="Expand all levels" title="Expand all levels">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9l5-5 5 5M7 15l5 5 5-5"/></svg>
+  </button>
+  <button id="call" type="button" aria-label="Collapse to first level" title="Collapse to first level">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l5 5 5-5M7 20l5-5 5 5"/></svg>
+  </button>
+</div>
+
 
 <script>
 (function () {
