@@ -823,7 +823,7 @@ gtag('config', 'G-B4YRC3S20V');
       color: color,
       side: 'R',
       children: [],
-      expanded: true,   /* show the complete syllabus map on load */
+      expanded: depth === 0,   /* start collapsed: only the first level revealed */
       visible: false,
       el: null, w: 0, h: 0, x: 0, y: 0, cy: 0
     };
