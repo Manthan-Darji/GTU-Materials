@@ -1,0 +1,1516 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Microprocessor & Interfacing — Interactive Mind Map</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    overscroll-behavior: none;
+    background: #1e1e24;
+    color: #eceff4;
+    font-family: "JetBrains Mono", "Fira Code", "SFMono-Regular", Consolas,
+      "Liberation Mono", Menlo, monospace;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+  }
+
+  .sr-only {
+    position: absolute;
+    width: 1px; height: 1px;
+    padding: 0; margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  /* ---------- stage / world ---------- */
+  #stage {
+    position: absolute;
+    inset: 0;
+    touch-action: none;
+    cursor: grab;
+    outline: none;
+  }
+  #stage.dragging { cursor: grabbing; }
+
+  #world {
+    position: absolute;
+    left: 0; top: 0;
+    width: 0; height: 0;
+    transform-origin: 0 0;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    #world.animating { transition: transform 0.42s cubic-bezier(0.22, 0.61, 0.36, 1); }
+  }
+
+  #threads {
+    position: absolute;
+    left: 0; top: 0;
+    overflow: visible;
+    pointer-events: none;
+  }
+  .thread {
+    fill: none;
+    stroke-width: 2;
+    stroke-linecap: round;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .thread { transition: d 0.38s ease, stroke-dashoffset 0.5s ease, opacity 0.3s ease; }
+  }
+
+  #nodes { position: absolute; left: 0; top: 0; }
+
+  /* ---------- nodes ---------- */
+  .node {
+    position: absolute;
+    left: 0; top: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    width: max-content;
+    max-width: 300px;
+    margin: 0;
+    padding: 7px 14px;
+    border: 2px solid #4c566a;
+    border-radius: 999px;
+    background: #3b4252;
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 500;
+    line-height: 1.4;
+    text-align: left;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28);
+    cursor: default;
+  }
+  button.node {
+    appearance: none;
+    -webkit-appearance: none;
+    cursor: pointer;
+  }
+  .node .label { min-width: 0; overflow-wrap: break-word; }
+
+  .node .chev {
+    flex: none;
+    width: 17px; height: 17px;
+    border: 1px solid #4c566a;
+    border-radius: 50%;
+    color: #a7adba;
+    font-size: 11px;
+    line-height: 1;
+    display: grid;
+    place-items: center;
+    padding-left: 1px;
+    transition: transform 0.25s ease, border-color 0.18s ease, color 0.18s ease;
+  }
+  .node[aria-expanded="true"] .chev {
+    transform: rotate(90deg);
+    border-color: #81a1c1;
+    color: #88c0d0;
+  }
+
+  .node[data-depth="0"] {
+    max-width: 460px;
+    font-size: 19px;
+    font-weight: 700;
+    padding: 14px 30px;
+    border-color: #81a1c1;
+    box-shadow: 0 0 0 4px rgba(129, 161, 193, 0.12), 0 10px 28px rgba(0, 0, 0, 0.4);
+  }
+  .node[data-depth="1"] {
+    max-width: 330px;
+    font-size: 14.5px;
+    font-weight: 600;
+    padding: 10px 20px;
+  }
+  .node[data-depth="2"] {
+    max-width: 290px;
+    font-size: 13px;
+    padding: 8px 16px;
+  }
+  .node[data-depth="3"] {
+    max-width: 310px;
+    font-size: 12.5px;
+    padding: 7px 14px;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .node {
+      transition:
+        left 0.4s cubic-bezier(0.22, 0.61, 0.36, 1),
+        top 0.4s cubic-bezier(0.22, 0.61, 0.36, 1),
+        opacity 0.3s ease,
+        background-color 0.18s ease,
+        border-color 0.18s ease,
+        box-shadow 0.18s ease,
+        transform 0.18s ease;
+    }
+  }
+  .node.no-anim { transition: none !important; }
+
+  @media (hover: hover) {
+    button.node:hover {
+      background: #434c5e;
+      border-color: #81a1c1;
+      transform: translateY(-2px);
+      box-shadow: 0 0 0 3px rgba(129, 161, 193, 0.16), 0 6px 16px rgba(0, 0, 0, 0.35);
+    }
+    .node[data-depth="0"]:hover { border-color: #88c0d0; }
+  }
+  button.node:active { transform: scale(0.97); }
+  .node:focus-visible {
+    outline: 2px solid #88c0d0;
+    outline-offset: 3px;
+  }
+
+  /* ---------- chrome ---------- */
+  .titlebar {
+    position: fixed;
+    top: max(12px, env(safe-area-inset-top));
+    left: 14px;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    max-width: calc(100vw - 28px);
+    padding: 9px 16px;
+    background: rgba(46, 52, 64, 0.92);
+    border: 1px solid #4c566a;
+    border-radius: 999px;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+    pointer-events: none;
+  }
+  .titlebar .dot {
+    flex: none;
+    width: 9px; height: 9px;
+    border-radius: 50%;
+    background: #81a1c1;
+    box-shadow: 0 0 10px rgba(129, 161, 193, 0.8);
+  }
+  .titlebar strong {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .titlebar .sub {
+    font-size: 10.5px;
+    color: #a7adba;
+    white-space: nowrap;
+  }
+
+  .controls {
+    position: fixed;
+    left: 14px;
+    top: calc(max(12px, env(safe-area-inset-top)) + 52px);
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 4px;
+    background: rgba(46, 52, 64, 0.92);
+    border: 1px solid #4c566a;
+    border-radius: 12px;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+  }
+  .controls button {
+    width: 30px; height: 30px;
+    padding: 0;
+    border-radius: 8px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: #eceff4;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+  }
+  .controls button:hover { background: #3b4252; border-color: #81a1c1; }
+  .controls button:active { transform: scale(0.94); }
+  .controls button:focus-visible { outline: 2px solid #88c0d0; outline-offset: 2px; }
+  .controls svg {
+    width: 15px; height: 15px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  /* branch-direction switcher: left / both sides / right */
+  .modes {
+    position: static;
+    transform: none;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .tdiv {
+    width: 20px; height: 1px;
+    background: #4c566a;
+  }
+
+  #twrap svg { transition: transform 0.2s ease; }
+  .controls.collapsed #twrap svg { transform: rotate(180deg); }
+  .controls.collapsed > *:not(#twrap) { display: none; }
+  .modes button {
+    width: 30px; height: 30px;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: transparent;
+    color: #a7adba;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.1s ease;
+  }
+  .modes button:hover { color: #eceff4; background: #3b4252; }
+  .modes button:active { transform: scale(0.94); }
+  .modes button[aria-pressed="true"] {
+    background: #3b4252;
+    border-color: #81a1c1;
+    color: #88c0d0;
+  }
+  .modes button:focus-visible { outline: 2px solid #88c0d0; outline-offset: 2px; }
+  .modes svg {
+    width: 15px; height: 15px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+
+  @media (max-width: 560px) {
+    .titlebar .sub { display: none; }
+    .titlebar strong { font-size: 12px; }
+
+    /* slimmer pills so the first two levels fit a phone screen */
+    .node[data-depth="0"] { font-size: 16px; padding: 12px 22px; max-width: 320px; }
+    .node[data-depth="1"] { font-size: 13px; padding: 9px 16px; max-width: 250px; }
+    .node[data-depth="2"] { max-width: 230px; }
+    .node[data-depth="3"] { max-width: 250px; }
+  }
+</style>
+<!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-B4YRC3S20V"></script>
+<script>
+window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('js', new Date());
+gtag('config', 'G-B4YRC3S20V');
+</script>
+<script>
+    !function(t,e){var o,n,p,r;e.__SV||(window.posthog && window.posthog.__loaded)||(window.posthog=e,e._i=[],e.init=function(i,s,a){function g(t,e){var o=e.split(".");2==o.length&&(t=t[o[0]],e=o[1]),t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}}p||((p=t.createElement("script")).type="text/javascript",p.crossOrigin="anonymous",p.async=!0,p.src=s.api_host.replace(".i.posthog.com","-assets.i.posthog.com")+"/static/array.js",p.onerror=function(){p=null},(r=t.getElementsByTagName("script")[0]).parentNode.insertBefore(p,r));var u=e;for(void 0!==a?u=e[a]=[]:a="posthog",u.people=u.people||[],Object.defineProperty(u,"toString",{configurable:!0,enumerable:!0,writable:!0,value:function(t){var e="posthog";return"posthog"!==a&&(e+="."+a),t||(e+=" (stub)"),e}}),Object.defineProperty(u.people,"toString",{configurable:!0,enumerable:!0,writable:!0,value:function(){return u.toString(1)+".people (stub)"}}),o="vu pu gu mu init Gu Qu Hu Wu Xu il Vu Yu ju oc ac lc uc cc hc capture getExtension Zu hu gc calculateEventProperties vc register register_once register_for_session unregister unregister_for_session zu mc getFeatureFlag getFeatureFlagPayload getFeatureFlagResult getAllFeatureFlags isFeatureEnabled reloadFeatureFlags updateFlags updateEarlyAccessFeatureEnrollment getEarlyAccessFeatures on onFeatureFlags onSurveysLoaded onSessionId getSurveys getActiveMatchingSurveys onActiveMatchingSurveysChanged renderSurvey displaySurvey cancelPendingSurvey canRenderSurvey canRenderSurveyAsync wc identify setPersonProperties unsetPersonProperties group resetGroups setPersonPropertiesForFlags resetPersonPropertiesForFlags setGroupPropertiesForFlags resetGroupPropertiesForFlags reset kc shutdown setIdentity clearIdentity get_distinct_id getGroups get_session_id get_session_replay_url alias set_config startSessionRecording stopSessionRecording sessionRecordingStarted captureException addExceptionStep captureLog startExceptionAutocapture stopExceptionAutocapture loadToolbar get_property getSessionProperty yc nc createPersonProfile setInternalOrTestUser bc xu ku opt_in_capturing opt_out_capturing Su has_opted_in_capturing has_opted_out_capturing get_explicit_consent_status is_capturing clear_opt_in_out_capturing tc debug nl Os getPageViewId captureTraceFeedback captureTraceMetric Du".split(" "),n=0;n<o.length;n++)g(u,o[n]);e._i.push([i,s,a])},e.__SV=1)}(document,window.posthog||[]);
+    posthog.init('phc_xfm8BXtN9ec5q6HZzWPpf78AyAhH3qRh4KfTPAvDxark', {
+        api_host: 'https://us.i.posthog.com',
+        defaults: '2026-05-30',
+        person_profiles: 'identified_only', // or 'always' to create profiles for anonymous users as well
+    })
+</script>
+</head>
+<body>
+
+<h1 class="sr-only">Microprocessor & Interfacing — interactive mind map</h1>
+<p class="sr-only">
+  Use Tab to move between expandable topics. Press Enter or Space to expand or collapse a topic.
+  Use arrow keys to navigate: right expands or moves to the first sub-topic, left collapses or moves to the parent,
+  up and down move between sibling topics.
+  The branch direction buttons switch the map between a left-side, both-sides, and right-side layout.
+</p>
+
+<header class="titlebar" aria-hidden="true">
+  <span class="dot"></span>
+  <strong>MPI Mind Map</strong>
+</header>
+
+<main id="stage" aria-label="Interactive mind map of Microprocessor and Interfacing (MPI)">
+  <div id="world">
+    <svg id="threads" aria-hidden="true" focusable="false"></svg>
+    <div id="nodes"></div>
+  </div>
+</main>
+
+
+<div class="controls" role="group" aria-label="Map controls">
+  <button id="twrap" type="button" aria-label="Hide toolbar" title="Hide toolbar" aria-expanded="true">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>
+  </button>
+  <div class="modes" role="group" aria-label="Branch direction">
+  <button type="button" data-mode="left" aria-label="Branches on the left side" title="Branches on the left side" aria-pressed="false">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="18.5" cy="12" r="2.2"/>
+      <path d="M16.3 12H14M14 12c-3 0-3-5.5-6-5.5H4M14 12H4M14 12c-3 0-3 5.5-6 5.5H4"/>
+    </svg>
+  </button>
+  <button type="button" data-mode="both" aria-label="Branches on both sides" title="Branches on both sides" aria-pressed="false">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="12" cy="12" r="2.2"/>
+      <path d="M9.8 12c-2.2 0-2.2-4.5-4.4-4.5H3M9.8 12H3M9.8 12c-2.2 0-2.2 4.5-4.4 4.5H3M14.2 12c2.2 0 2.2-4.5 4.4-4.5H21M14.2 12H21M14.2 12c2.2 0 2.2 4.5 4.4 4.5H21"/>
+    </svg>
+  </button>
+  <button type="button" data-mode="right" aria-label="Branches on the right side" title="Branches on the right side" aria-pressed="true">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="5.5" cy="12" r="2.2"/>
+      <path d="M7.7 12h2.3M10 12c3 0 3-5.5 6-5.5h4M10 12h10M10 12c3 0 3 5.5 6 5.5h4"/>
+    </svg>
+  </button>
+</div>
+  <span class="tdiv" aria-hidden="true"></span>
+  <button id="zin" type="button" aria-label="Zoom in" title="Zoom in">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+  </button>
+  <button id="zout" type="button" aria-label="Zoom out" title="Zoom out">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>
+  </button>
+  <button id="zfit" type="button" aria-label="Fit map to screen" title="Fit to screen">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4"/>
+    </svg>
+  </button>
+  <button id="xall" type="button" aria-label="Expand all levels" title="Expand all levels">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9l5-5 5 5M7 15l5 5 5-5"/></svg>
+  </button>
+  <button id="call" type="button" aria-label="Collapse to first level" title="Collapse to first level">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l5 5 5-5M7 20l5-5 5 5"/></svg>
+  </button>
+</div>
+
+
+<script>
+(function () {
+  'use strict';
+
+  /* =========================================================================
+     DATA — exactly as provided (name / children). Converted below to the
+     library-style { id, topic, children } structure the renderer uses.
+     ========================================================================= */
+  var DATA = {
+    "name": "Microprocessor and Interfacing (MPI Syllabus Overview)",
+    "children": [
+        {
+            "name": "Unit 1: Introduction to Microprocessors",
+            "children": [
+                {
+                    "name": "Microprocessor Fundamentals",
+                    "children": [
+                        {
+                            "name": "Definition: Programmable digital processor for arithmetic, logical, and control operations"
+                        },
+                        {
+                            "name": "Basic Components: ALU, registers, control and timing unit"
+                        },
+                        {
+                            "name": "IMP Question: Assembly language vs Machine language differences"
+                        }
+                    ]
+                },
+                {
+                    "name": "System Bus Architecture",
+                    "children": [
+                        {
+                            "name": "Address Bus: Carries memory and I/O locations (Where)"
+                        },
+                        {
+                            "name": "Data Bus: Carries actual data bits (What)"
+                        },
+                        {
+                            "name": "Control Bus: Carries timing and control signals (How)"
+                        }
+                    ]
+                },
+                {
+                    "name": "Microprocessor Systems and Bus Organization",
+                    "children": [
+                        {
+                            "name": "System Integration: CPU connected with memory and I/O devices via shared buses"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "Unit 2: Architecture, Memory & I/O Operations",
+            "children": [
+                {
+                    "name": "Microprocessor Architecture and Operations",
+                    "children": [
+                        {
+                            "name": "Memory Operations: Reading and writing data using address and data buses"
+                        },
+                        {
+                            "name": "I/O Device Classification: Input devices, output devices, and bidirectional ports"
+                        }
+                    ]
+                },
+                {
+                    "name": "Memory-Mapped vs I/O-Mapped I/O",
+                    "children": [
+                        {
+                            "name": "Memory-Mapped I/O: Shared address space with memory, accessed via normal memory instructions (MOV, MVI, LDA, STA)"
+                        },
+                        {
+                            "name": "I/O-Mapped I/O: Separate address space, accessed via specialized IN and OUT instructions"
+                        },
+                        {
+                            "name": "IMP Question: Compare Memory-Mapped and I/O-Mapped I/O"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "Unit 3: 8085 Microprocessor Architecture & Interfacing",
+            "children": [
+                {
+                    "name": "8085 Internal Architecture & Programming Model",
+                    "children": [
+                        {
+                            "name": "Accumulator (A): 8-bit register for ALU operations and data storage"
+                        },
+                        {
+                            "name": "General-Purpose Registers: B, C, D, E, H, L (paired as BC, DE, HL)"
+                        },
+                        {
+                            "name": "Program Counter (PC): 16-bit register holding next instruction address"
+                        },
+                        {
+                            "name": "Stack Pointer (SP): 16-bit register pointing to top of stack"
+                        },
+                        {
+                            "name": "IMP Question: 8085 Internal functional block diagram (Highest frequency)"
+                        }
+                    ]
+                },
+                {
+                    "name": "8085 Flag Register",
+                    "children": [
+                        {
+                            "name": "Sign Flag (S): Set (1) when result is negative (MSB = 1)"
+                        },
+                        {
+                            "name": "Zero Flag (Z): Set (1) when result is 00H"
+                        },
+                        {
+                            "name": "Auxiliary Carry (AC): Set (1) on carry from bit 3 to 4 for BCD operations"
+                        },
+                        {
+                            "name": "Parity Flag (P): Set (1) for even number of ones in result"
+                        },
+                        {
+                            "name": "Carry Flag (CY): Set (1) on MSB carry or borrow"
+                        },
+                        {
+                            "name": "IMP Question: All 5 flags and set/reset conditions"
+                        }
+                    ]
+                },
+                {
+                    "name": "Pins, Buses, and Demultiplexing",
+                    "children": [
+                        {
+                            "name": "8085 Pin Diagram: 40-pin IC specification with control and status signals"
+                        },
+                        {
+                            "name": "Multiplexed Bus: AD0-AD7 carrying lower-order address and data at different times"
+                        },
+                        {
+                            "name": "ALE (Address Latch Enable): Active high pulse to separate address from data"
+                        },
+                        {
+                            "name": "IMP Question: Demultiplexing AD0-AD7 using ALE and latch circuit"
+                        },
+                        {
+                            "name": "IMP Question: Control signal generation (MEMR, MEMW, IOR, IOW)"
+                        }
+                    ]
+                },
+                {
+                    "name": "Timing and Control",
+                    "children": [
+                        {
+                            "name": "T-State: One processor clock period"
+                        },
+                        {
+                            "name": "Machine Cycle: Time required for basic operation (e.g., opcode fetch, memory read)"
+                        },
+                        {
+                            "name": "Instruction Cycle: Complete time to fetch and execute an instruction"
+                        },
+                        {
+                            "name": "IMP Question: 1-byte and 2-byte instruction timing diagrams"
+                        }
+                    ]
+                },
+                {
+                    "name": "Memory Interfacing",
+                    "children": [
+                        {
+                            "name": "Address Decoding: Determines active memory chip using higher-order address lines"
+                        },
+                        {
+                            "name": "Chip Select (CS): Enables required memory chip"
+                        },
+                        {
+                            "name": "Absolute vs Partial Decoding: Full decoding vs foldback/aliased memory space"
+                        },
+                        {
+                            "name": "IMP Question: 4KB EPROM and RAM interfacing using 74LS138 3-to-8 decoder"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "Unit 4: Assembly Language Programming Basics & Instruction Set",
+            "children": [
+                {
+                    "name": "Instruction Formats and Classification",
+                    "children": [
+                        {
+                            "name": "One-Byte Instructions: E.g., MOV C, A (1 byte, 1 machine cycle, 4 T-states)"
+                        },
+                        {
+                            "name": "Two-Byte Instructions: E.g., MVI A, 45H (2 bytes, 2 machine cycles, 7 T-states)"
+                        },
+                        {
+                            "name": "Three-Byte Instructions: E.g., LHLD 2050H or CALL 2050H"
+                        },
+                        {
+                            "name": "IMP Question: Instruction formats, byte count, machine cycles, and T-states"
+                        }
+                    ]
+                },
+                {
+                    "name": "Addressing Modes",
+                    "children": [
+                        {
+                            "name": "Register Addressing: Operand in general-purpose register (e.g., MOV A, B)"
+                        },
+                        {
+                            "name": "Immediate Addressing: Data specified directly in instruction (e.g., MVI A, 32H)"
+                        },
+                        {
+                            "name": "Direct Addressing: Memory address specified in instruction (e.g., LDA 2050H)"
+                        },
+                        {
+                            "name": "Register Indirect Addressing: Address specified by HL pair (e.g., MOV A, M)"
+                        },
+                        {
+                            "name": "Implied Addressing: Operation implicit to instruction (e.g., CMA, RAL)"
+                        },
+                        {
+                            "name": "IMP Question: All addressing modes with examples"
+                        }
+                    ]
+                },
+                {
+                    "name": "Instruction Set Categories",
+                    "children": [
+                        {
+                            "name": "Data Transfer Instructions: MOV, MVI, LDA, STA, LXI"
+                        },
+                        {
+                            "name": "Arithmetic Instructions: ADD, SUB, INR, DCR, ADI, DAA, DAD"
+                        },
+                        {
+                            "name": "Logical Instructions: ANA, ORA, XRA, CMA, CPI, RLC, RAL"
+                        },
+                        {
+                            "name": "Program Development: Assembler, linker, debugger, and directives"
+                        },
+                        {
+                            "name": "Branch Instructions: JMP, JZ, JNZ, JC, JNC, JM, CALL, RET"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "Unit 5: Advanced 8085 Programming, Looping, and Sorting",
+            "children": [
+                {
+                    "name": "Decision Making and Looping",
+                    "children": [
+                        {
+                            "name": "IMP Question: Carry-check addition with port display (Sum > FFH check)"
+                        },
+                        {
+                            "name": "IMP Question: Find 2's complement of a number and store result"
+                        }
+                    ]
+                },
+                {
+                    "name": "Array Processing and Sorting ALPs",
+                    "children": [
+                        {
+                            "name": "IMP Question: Ascending and descending sort of N numbers (Bubble Sort)"
+                        },
+                        {
+                            "name": "IMP Question: Find largest and smallest number from array of N data bytes"
+                        },
+                        {
+                            "name": "IMP Question: Block transfer of N bytes from source to destination"
+                        },
+                        {
+                            "name": "IMP Question: Separate positive and negative values from signed array"
+                        },
+                        {
+                            "name": "IMP Question: Nibble separation and ASCII conversion"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "Unit 6: Stack, Subroutines, Interrupts, and Peripherals",
+            "children": [
+                {
+                    "name": "Stack, Subroutines, and Timing",
+                    "children": [
+                        {
+                            "name": "Stack Operations: LIFO memory area managed by SP using PUSH and POP"
+                        },
+                        {
+                            "name": "Subroutines: CALL and RET instructions storing return address on stack"
+                        },
+                        {
+                            "name": "IMP Question: Time delay loop design and calculation"
+                        }
+                    ]
+                },
+                {
+                    "name": "8085 Interrupt Structure",
+                    "children": [
+                        {
+                            "name": "TRAP: Highest priority, non-maskable, hardware vector address 0024H"
+                        },
+                        {
+                            "name": "RST 7.5, RST 6.5, RST 5.5: Maskable hardware interrupts with fixed vectors"
+                        },
+                        {
+                            "name": "INTR: Lowest priority, maskable, non-vectored hardware interrupt"
+                        },
+                        {
+                            "name": "Software Interrupts: RST 0 to RST 7 instructions"
+                        },
+                        {
+                            "name": "IMP Question: Interrupt classification, vector addresses, priority, and EI/DI"
+                        },
+                        {
+                            "name": "IMP Question: RIM and SIM instructions for interrupt masks and serial I/O"
+                        }
+                    ]
+                },
+                {
+                    "name": "Programmable Interrupt Controller (8259A)",
+                    "children": [
+                        {
+                            "name": "Architecture: IRR (Interrupt Request Register), IMR (Mask Register), ISR (In-Service Register), and Priority Resolver"
+                        },
+                        {
+                            "name": "IMP Question: 8259A internal block diagram and block functions"
+                        }
+                    ]
+                },
+                {
+                    "name": "Programmable Peripheral Interface (8255A)",
+                    "children": [
+                        {
+                            "name": "Ports: Port A (8-bit), Port B (8-bit), and Port C (8-bit split into upper/lower groups)"
+                        },
+                        {
+                            "name": "Operating Modes: Mode 0 (Basic I/O), Mode 1 (Strobed I/O), Mode 2 (Bi-directional bus)"
+                        },
+                        {
+                            "name": "BSR Mode: Bit Set/Reset feature for individual Port C bits"
+                        },
+                        {
+                            "name": "IMP Question: 8255A block diagram, operating modes, and control word format"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "Unit 7: Advanced Microprocessors (8086, 80286, 80386)",
+            "children": [
+                {
+                    "name": "8086 Microprocessor Architecture",
+                    "children": [
+                        {
+                            "name": "Bus Interface Unit (BIU): Fetches instructions, manages 6-byte prefetch queue and physical address calculation"
+                        },
+                        {
+                            "name": "Execution Unit (EU): Decodes and executes instructions from queue"
+                        },
+                        {
+                            "name": "Segmentation: Uses segment registers (CS, DS, SS, ES) to divide 1 MB memory into 64 KB segments"
+                        },
+                        {
+                            "name": "Physical Address Calculation: Base address shifted 4 bits left plus offset (Base*10H + Offset)"
+                        },
+                        {
+                            "name": "IMP Question: 8086 logical block diagram, BIU, EU, and segmentation"
+                        },
+                        {
+                            "name": "IMP Question: Minimum mode vs Maximum mode operations"
+                        }
+                    ]
+                },
+                {
+                    "name": "Advanced Processors (80286 & 80386)",
+                    "children": [
+                        {
+                            "name": "80286 Architecture: 24-bit address bus supporting 16 MB physical space and protected mode"
+                        },
+                        {
+                            "name": "80386 Architecture: 32-bit architecture supporting 4 GB physical space and paging"
+                        },
+                        {
+                            "name": "Protected Mode Structures: GDT, LDT, IDT, segment descriptors, and selectors"
+                        },
+                        {
+                            "name": "IMP Question: 80286 and 80386 architectures, programming models, and memory management"
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+};
+
+  /* =========================================================================
+     MODEL — convert name -> topic, assign ids, colours, initial state
+     ========================================================================= */
+  var PALETTE = ['#8fbcbb', '#88c0d0', '#81a1c1', '#b48ead', '#a3be8c', '#ebcb8b', '#d08770'];
+  var GAPY = { 0: 70, 1: 30, 2: 20, 3: 14 };   /* vertical gap below a node of this depth */
+  var GAPX = { 0: 70, 1: 56, 2: 56 };          /* horizontal gap after a column of this depth */
+  var STAGGER = 26;                            /* each end point sits further along its thread */
+
+  var all = [];
+  var byId = {};
+  var uid = 0;
+
+  function convert(name, children, depth, parent, idx, color) {
+    var node = {
+      id: 'n' + (uid++),
+      topic: name,
+      depth: depth,
+      parent: parent,
+      idx: idx,
+      color: color,
+      side: 'R',
+      children: [],
+      expanded: true,   /* show the complete syllabus map on load */
+      visible: false,
+      el: null, w: 0, h: 0, x: 0, y: 0, cy: 0
+    };
+    all.push(node);
+    byId[node.id] = node;
+    var kids = children || [];
+    for (var i = 0; i < kids.length; i++) {
+      node.children.push(convert(
+        kids[i].name, kids[i].children, depth + 1, node, i,
+        depth === 0 ? PALETTE[i % PALETTE.length] : color
+      ));
+    }
+    return node;
+  }
+  var root = convert(DATA.name, DATA.children, 0, null, 0, '#88c0d0');
+
+  /* =========================================================================
+     DOM
+     ========================================================================= */
+  var stage = document.getElementById('stage');
+  var world = document.getElementById('world');
+  var svg = document.getElementById('threads');
+  var layer = document.getElementById('nodes');
+  var SVGNS = 'http://www.w3.org/2000/svg';
+
+  var pan = { x: 0, y: 0 };
+  var scale = 1;
+  var animT = null;
+  var dragMoved = false;
+  var userMoved = false;
+
+  /* build every node element once (hidden), so text metrics and the column
+     positions are stable no matter which branches are revealed */
+  all.forEach(function (n) {
+    var toggleable = n.depth > 0 && n.children.length > 0;
+    var el = document.createElement(toggleable ? 'button' : 'div');
+    if (toggleable) el.type = 'button';
+    el.className = 'node' + (n.children.length ? '' : ' leaf') + (n.depth === 0 ? ' root' : '');
+    el.setAttribute('data-depth', String(n.depth));
+    el.setAttribute('data-nid', n.id);
+
+    var label = document.createElement('span');
+    label.className = 'label';
+    label.textContent = n.topic;
+    el.appendChild(label);
+
+    if (toggleable) {
+      var chev = document.createElement('span');
+      chev.className = 'chev';
+      chev.setAttribute('aria-hidden', 'true');
+      chev.textContent = '\u203A';
+      el.appendChild(chev);
+      el.setAttribute('aria-expanded', String(n.expanded));
+      el.addEventListener('click', function () {
+        if (dragMoved) { dragMoved = false; return; }
+        toggle(n);
+      });
+    }
+
+    el.style.visibility = 'hidden';
+    el.style.opacity = '0';
+    layer.appendChild(el);
+    n.el = el;
+  });
+
+  function measureAll() {
+    all.forEach(function (n) {
+      n.w = n.el.offsetWidth;
+      n.h = n.el.offsetHeight;
+    });
+  }
+  measureAll();
+
+  /* =========================================================================
+     SIDE MODES — 'right' | 'both' | 'left'  (the old library's direction
+     1 / 0 / 2). Columns are computed per side so both-side layouts stay tidy.
+     ========================================================================= */
+  var sideMode = 'right';
+  var colR = [0, 0, 0, 0];   /* left edge of each right-side column (depth 1..3) */
+  var rbL = [0, 0, 0, 0];    /* right edge of each left-side column  (depth 1..3) */
+
+  function countDesc(n) {
+    var c = 0;
+    for (var i = 0; i < n.children.length; i++) c += 1 + countDesc(n.children[i]);
+    return c;
+  }
+
+  function assignSides() {
+    var kids = root.children;
+    if (sideMode === 'both') {
+      /* greedy balance on a static size measure, so sides never flip while
+         the user expands branches */
+      var sumR = 0, sumL = 0;
+      kids.forEach(function (k) {
+        var c = countDesc(k);
+        if (sumR <= sumL) { k.side = 'R'; sumR += c; }
+        else { k.side = 'L'; sumL += c; }
+      });
+    } else {
+      var s = sideMode === 'left' ? 'L' : 'R';
+      kids.forEach(function (k) { k.side = s; });
+    }
+    all.forEach(function (n) { if (n.depth >= 2) n.side = n.parent.side; });
+    computeColumns();
+  }
+
+  function computeColumns() {
+    var maxWR = [0, 0, 0, 0], maxWL = [0, 0, 0, 0];
+    all.forEach(function (n) {
+      if (n.depth === 0) return;
+      if (n.side === 'L') { if (n.w > maxWL[n.depth]) maxWL[n.depth] = n.w; }
+      else if (n.w > maxWR[n.depth]) maxWR[n.depth] = n.w;
+    });
+    colR[1] = root.w + GAPX[0];
+    colR[2] = colR[1] + maxWR[1] + GAPX[1];
+    colR[3] = colR[2] + maxWR[2] + GAPX[2];
+    rbL[1] = -GAPX[0];
+    rbL[2] = rbL[1] - maxWL[1] - GAPX[1];
+    rbL[3] = rbL[2] - maxWL[2] - GAPX[2];
+  }
+  assignSides();
+
+  /* =========================================================================
+     LAYOUT — tidy left-to-right tree; end points fan out along their threads
+     ========================================================================= */
+  function stackH(list) {
+    var s = 0;
+    for (var i = 0; i < list.length; i++) s += subtreeH(list[i]);
+    return s;
+  }
+
+  /* children of a node as vertical stacks — only the root splits into one
+     stack per side in 'both' mode; everywhere else it is a single stack */
+  function childGroups(n) {
+    if (n === root && sideMode === 'both') {
+      return [
+        n.children.filter(function (c) { return c.side !== 'L'; }),
+        n.children.filter(function (c) { return c.side === 'L'; })
+      ];
+    }
+    return [n.children];
+  }
+
+  function subtreeH(n) {
+    var self = n.h + GAPY[n.depth];
+    if (!n.expanded || !n.children.length) return self;
+    var groups = childGroups(n), m = self;
+    for (var g = 0; g < groups.length; g++) {
+      var s = stackH(groups[g]);
+      if (s > m) m = s;
+    }
+    return m;
+  }
+
+  function place(n, top) {
+    var H = subtreeH(n);
+    if (!n.expanded || !n.children.length) {
+      n.cy = top + H / 2;
+    } else {
+      var cy = top + H / 2;
+      var groups = childGroups(n);
+      for (var g = 0; g < groups.length; g++) {
+        var y = cy - stackH(groups[g]) / 2;
+        for (var i = 0; i < groups[g].length; i++) {
+          place(groups[g][i], y);
+          y += subtreeH(groups[g][i]);
+        }
+      }
+      n.cy = cy;
+    }
+    if (n.depth === 0) {
+      n.x = 0;
+    } else if (n.side === 'L') {
+      /* mirrored: threads attach on the right edge, end points trail left */
+      n.x = n.depth === 3 ? rbL[3] - n.idx * STAGGER - n.w : rbL[n.depth] - n.w;
+    } else {
+      n.x = n.depth === 3 ? colR[3] + n.idx * STAGGER : colR[n.depth];
+    }
+    n.y = n.cy - n.h / 2;
+  }
+
+  function collect() {
+    var out = [];
+    (function walk(n) {
+      out.push(n);
+      if (n.expanded) {
+        for (var i = 0; i < n.children.length; i++) walk(n.children[i]);
+      }
+    })(root);
+    return out;
+  }
+
+  function subtreeOf(n) {
+    var list = [];
+    (function w(x) {
+      list.push(x);
+      if (x.expanded) {
+        for (var i = 0; i < x.children.length; i++) w(x.children[i]);
+      }
+    })(n);
+    return list;
+  }
+
+  function bboxOf(list) {
+    var b = { x: Infinity, y: Infinity, w: 0, h: 0 };
+    var maxX = -Infinity, maxY = -Infinity;
+    for (var i = 0; i < list.length; i++) {
+      var n = list[i];
+      if (n.x < b.x) b.x = n.x;
+      if (n.y < b.y) b.y = n.y;
+      if (n.x + n.w > maxX) maxX = n.x + n.w;
+      if (n.y + n.h > maxY) maxY = n.y + n.h;
+    }
+    b.w = maxX - b.x;
+    b.h = maxY - b.y;
+    return b;
+  }
+
+  /* =========================================================================
+     RENDER
+     ========================================================================= */
+  var edgeEls = {};
+
+  function render() {
+    var vis = collect();
+    var visSet = {};
+    for (var i = 0; i < vis.length; i++) visSet[vis[i].id] = true;
+
+    place(root, 0);
+
+    vis.forEach(function (n) {
+      var el = n.el;
+      var wasHidden = !n.visible;
+      n.visible = true;
+      if (wasHidden) {
+        /* grow out of the parent so the reveal reads as "thread extends" */
+        var p = n.parent || n;
+        el.classList.add('no-anim');
+        el.style.visibility = 'visible';
+        el.style.left = (n.side === 'L' ? p.x - n.w * 0.5 : p.x + p.w * 0.5) + 'px';
+        el.style.top = (p.cy - n.h / 2) + 'px';
+        el.style.opacity = '0';
+        void el.offsetWidth;
+        el.classList.remove('no-anim');
+      }
+      el.style.pointerEvents = 'auto';
+      el.style.zIndex = String(10 + n.depth);
+      el.style.left = n.x + 'px';
+      el.style.top = n.y + 'px';
+      el.style.opacity = '1';
+    });
+
+    all.forEach(function (n) {
+      if (visSet[n.id] || !n.visible) return;
+      n.visible = false;
+      var el = n.el;
+      el.style.opacity = '0';
+      el.style.pointerEvents = 'none';
+      setTimeout(function () {
+        if (!n.visible) el.style.visibility = 'hidden';
+      }, 340);
+    });
+
+    drawEdges(vis);
+
+    /* keep keyboard focus inside the visible tree */
+    var ae = document.activeElement;
+    if (ae && ae.classList && ae.classList.contains('node') &&
+        !visSet[ae.getAttribute('data-nid')]) {
+      var first = root.children[0];
+      if (first && first.el && first.el.focus) first.el.focus();
+    }
+  }
+
+  function drawEdges(vis) {
+    var minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    vis.forEach(function (n) {
+      if (n.x < minX) minX = n.x;
+      if (n.y < minY) minY = n.y;
+      if (n.x + n.w > maxX) maxX = n.x + n.w;
+      if (n.y + n.h > maxY) maxY = n.y + n.h;
+    });
+    var pad = 140;
+    var ox = minX - pad, oy = minY - pad;
+    var w = (maxX - minX) + pad * 2, h = (maxY - minY) + pad * 2;
+
+    svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
+    svg.setAttribute('width', String(w));
+    svg.setAttribute('height', String(h));
+    svg.style.left = ox + 'px';
+    svg.style.top = oy + 'px';
+    svg.style.width = w + 'px';
+    svg.style.height = h + 'px';
+
+    var seen = {};
+    vis.forEach(function (n) {
+      if (!n.parent) return;
+      seen[n.id] = true;
+      var p = n.parent;
+      var y1 = p.cy, y2 = n.cy;
+      var x1, x2, sgn;
+      if (n.side === 'L') { x1 = p.x; x2 = n.x + n.w; sgn = -1; }
+      else { x1 = p.x + p.w; x2 = n.x; sgn = 1; }
+      var dx = Math.max(46, Math.abs(x2 - x1) * 0.5);
+      var c1x = x1 + sgn * dx, c2x = x2 - sgn * dx;
+      var d = 'M' + (x1 - ox).toFixed(1) + ' ' + (y1 - oy).toFixed(1) +
+              ' C' + (c1x - ox).toFixed(1) + ' ' + (y1 - oy).toFixed(1) +
+              ', ' + (c2x - ox).toFixed(1) + ' ' + (y2 - oy).toFixed(1) +
+              ', ' + (x2 - ox).toFixed(1) + ' ' + (y2 - oy).toFixed(1);
+
+      var path = edgeEls[n.id];
+      if (!path) {
+        path = document.createElementNS(SVGNS, 'path');
+        path.setAttribute('class', 'thread');
+        path.setAttribute('pathLength', '1');
+        path.style.stroke = n.color;
+        path.style.opacity = '0.55';
+        path.style.strokeDasharray = '1';
+        path.style.strokeDashoffset = '1';
+        svg.appendChild(path);
+        edgeEls[n.id] = path;
+        var pp = path;
+        requestAnimationFrame(function () { pp.style.strokeDashoffset = '0'; });
+      }
+      path.setAttribute('d', d);
+    });
+
+    Object.keys(edgeEls).forEach(function (id) {
+      if (seen[id]) return;
+      var path = edgeEls[id];
+      delete edgeEls[id];
+      path.style.opacity = '0';
+      setTimeout(function () {
+        if (path.parentNode) path.parentNode.removeChild(path);
+      }, 320);
+    });
+  }
+
+  /* =========================================================================
+     VIEW — pan / zoom / fit / framing
+     ========================================================================= */
+  function clampScale(s) { return Math.max(0.15, Math.min(3, s)); }
+
+  function apply(animate) {
+    if (animate) {
+      world.classList.add('animating');
+      if (animT) clearTimeout(animT);
+      animT = setTimeout(function () { world.classList.remove('animating'); }, 480);
+    }
+    world.style.transform = 'translate(' + pan.x + 'px,' + pan.y + 'px) scale(' + scale + ')';
+  }
+
+  function zoomAt(cx, cy, f, animate) {
+    var s2 = clampScale(scale * f);
+    var wx = (cx - pan.x) / scale;
+    var wy = (cy - pan.y) / scale;
+    scale = s2;
+    pan.x = cx - wx * scale;
+    pan.y = cy - wy * scale;
+    apply(animate);
+  }
+
+  function fit(animate, floor) {
+    var vis = collect();
+    if (!vis.length) return;
+    var b = bboxOf(vis);
+    var m = 26, top = 84;
+    var vw = window.innerWidth, vh = window.innerHeight, bottom = vh - m;
+    var s = Math.min(
+      (vw - 2 * m) / Math.max(b.w, 1),
+      (bottom - top) / Math.max(b.h, 1),
+      1.05
+    );
+    s = clampScale(Math.max(s, floor || 0));
+    scale = s;
+    pan.x = vw / 2 - (b.x + b.w / 2) * s;
+    pan.y = (top + bottom) / 2 - (b.y + b.h / 2) * s;
+    apply(animate);
+  }
+
+  /* phones: keep the first level readable instead of shrinking it to fit */
+  function levelFloor() { return window.innerWidth < 640 ? 0.55 : 0; }
+
+  function ensureVisible(b) {
+    /* smallest movement that reveals the box: pan a little, and only zoom
+       out when the content is taller than the viewport */
+    var m = 26, rm = 84, top = 84;   /* rm keeps the control column clear */
+    var vw = window.innerWidth, vh = window.innerHeight, bottom = vh - m;
+    var x1 = pan.x + b.x * scale;
+    var y1 = pan.y + b.y * scale;
+    var x2 = pan.x + (b.x + b.w) * scale;
+    var y2 = pan.y + (b.y + b.h) * scale;
+    if (x1 >= m && y1 >= top && x2 <= vw - rm && y2 <= bottom) return;
+
+    if (b.h * scale > bottom - top) {
+      var s = clampScale(Math.min(scale, (bottom - top) / Math.max(b.h, 1)));
+      scale = s;
+      pan.x = vw / 2 - (b.x + b.w / 2) * s;
+      pan.y = (top + bottom) / 2 - (b.y + b.h / 2) * s;
+      apply(true);
+      return;
+    }
+
+    var dx = 0, dy = 0;
+    if (x2 > vw - rm) dx = (vw - rm) - x2;
+    else if (x1 < m) dx = m - x1;
+    if (y2 > bottom) dy = bottom - y2;
+    else if (y1 < top) dy = top - y1;
+    pan.x += dx;
+    pan.y += dy;
+    apply(true);
+  }
+
+  /* =========================================================================
+     INTERACTION — expand / collapse
+     ========================================================================= */
+  function ancestorsOf(n) {
+    var a = [];
+    var p = n.parent;
+    while (p) { a.push(p); p = p.parent; }
+    return a;
+  }
+
+  function toggle(n) {
+    /* keep the toggled node at the same on-screen spot: the map grows
+       around it instead of jumping */
+    var ox = n.x, oy = n.y;
+    n.expanded = !n.expanded;
+    if (n.el.setAttribute && n.children.length) n.el.setAttribute('aria-expanded', String(n.expanded));
+    render();
+    pan.x += (ox - n.x) * scale;
+    pan.y += (oy - n.y) * scale;
+    apply(true);
+
+    if (n.expanded) {
+      /* if a modest zoom-out keeps the root and the revealed branch on one
+         screen, do that; otherwise pan towards the new sub-points */
+      var m = 26, rm = 84;
+      var ctx = bboxOf([root].concat(ancestorsOf(n), subtreeOf(n)));
+      var s2 = Math.min(scale, (window.innerWidth - m - rm) / ctx.w);
+      if (s2 < scale && s2 >= scale * 0.75) {
+        var keepY = pan.y + n.cy * scale;
+        scale = clampScale(s2);
+        pan.x = m - ctx.x * scale;
+        pan.y = keepY - n.cy * scale;
+        apply(true);
+      } else {
+        ensureVisible(bboxOf(subtreeOf(n)));
+      }
+    } else {
+      ensureVisible(bboxOf([n]));
+    }
+  }
+
+  function setAll(expanded) {
+    all.forEach(function (n) {
+      if (n.depth === 0) return;
+      n.expanded = expanded;
+      if (n.el.setAttribute && n.children.length) n.el.setAttribute('aria-expanded', String(expanded));
+    });
+    render();
+    fit(true, expanded ? 0 : levelFloor());
+  }
+
+  /* =========================================================================
+     POINTER INPUT — one finger / mouse drag pans, two fingers pinch-zoom,
+     a short tap (no movement) toggles the node under it
+     ========================================================================= */
+  var active = {};      /* pointerId -> {x, y} */
+  var activeCount = 0;
+  var panStart = null;
+  var pinch = null;
+
+  function pos(e) { return { x: e.clientX, y: e.clientY }; }
+  function dist(a, b) {
+    var dx = a.x - b.x, dy = a.y - b.y;
+    return Math.sqrt(dx * dx + dy * dy);
+  }
+
+  function onDown(e) {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    userMoved = true;
+    world.classList.remove('animating');
+    stage.classList.add('dragging');
+    active[e.pointerId] = pos(e);
+    activeCount++;
+
+    if (activeCount === 1) {
+      panStart = { x: e.clientX, y: e.clientY, px: pan.x, py: pan.y };
+      dragMoved = false;
+      pinch = null;
+    } else if (activeCount === 2) {
+      var pts = [];
+      for (var k in active) pts.push(active[k]);
+      pinch = { d: Math.max(dist(pts[0], pts[1]), 1) };
+      panStart = null;
+    } else {
+      pinch = null;
+    }
+
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
+  }
+
+  function onMove(e) {
+    if (!(e.pointerId in active)) return;
+    active[e.pointerId] = pos(e);
+
+    if (activeCount >= 2 && pinch) {
+      var pts = [];
+      for (var k in active) pts.push(active[k]);
+      if (pts.length >= 2) {
+        var d = Math.max(dist(pts[0], pts[1]), 1);
+        var mid = { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 };
+        var f = d / pinch.d;
+        pinch.d = d;
+        zoomAt(mid.x, mid.y, f, false);
+        dragMoved = true;
+      }
+      if (e.cancelable) e.preventDefault();
+      return;
+    }
+
+    if (panStart) {
+      var dx = e.clientX - panStart.x;
+      var dy = e.clientY - panStart.y;
+      if (Math.abs(dx) + Math.abs(dy) > 6) dragMoved = true;
+      pan.x = panStart.px + dx;
+      pan.y = panStart.py + dy;
+      apply(false);
+      if (e.cancelable) e.preventDefault();
+    }
+  }
+
+  function onUp(e) {
+    if (!(e.pointerId in active)) return;
+    delete active[e.pointerId];
+    activeCount--;
+
+    if (activeCount === 0) {
+      panStart = null;
+      pinch = null;
+      stage.classList.remove('dragging');
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
+      /* a click (if any) fires right after pointerup; clear the drag flag
+         afterwards so keyboard activation is never swallowed by a stale flag */
+      setTimeout(function () { dragMoved = false; }, 0);
+    } else if (activeCount === 1) {
+      var rest = null;
+      for (var k in active) rest = active[k];
+      panStart = { x: rest.x, y: rest.y, px: pan.x, py: pan.y };
+      pinch = null;
+    }
+  }
+
+  stage.addEventListener('pointerdown', onDown);
+  window.addEventListener('blur', function () {
+    active = {}; activeCount = 0; panStart = null; pinch = null;
+    stage.classList.remove('dragging');
+  });
+
+  stage.addEventListener('wheel', function (e) {
+    e.preventDefault();
+    userMoved = true;
+    world.classList.remove('animating');
+    var f = Math.exp(-e.deltaY * 0.0016);
+    zoomAt(e.clientX, e.clientY, f, false);
+  }, { passive: false });
+
+  stage.addEventListener('dblclick', function (e) {
+    if (e.target.closest && e.target.closest('.node')) return;
+    e.preventDefault();
+    userMoved = true;
+    zoomAt(e.clientX, e.clientY, 1.6, true);
+  });
+
+  stage.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
+
+  /* =========================================================================
+     KEYBOARD — arrows expand / collapse / move between visible siblings
+     ========================================================================= */
+  function firstFocusable(n) {
+    for (var i = 0; i < n.children.length; i++) {
+      var c = n.children[i];
+      if (c.visible && c.el.tagName === 'BUTTON') return c.el;
+    }
+    return null;
+  }
+
+  layer.addEventListener('keydown', function (e) {
+    var el = e.target;
+    if (!el.classList || !el.classList.contains('node')) return;
+    var n = byId[el.getAttribute('data-nid')];
+    if (!n) return;
+
+    if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      if (!n.expanded) { toggle(n); return; }
+      var f = firstFocusable(n);
+      if (f) f.focus();
+    } else if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      if (n.expanded) { toggle(n); return; }
+      if (n.parent && n.parent.el && n.parent.el.focus) n.parent.el.focus();
+    } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      var sibs = n.parent ? n.parent.children.filter(function (c) {
+        return c.visible && c.el.tagName === 'BUTTON';
+      }) : [];
+      var i = sibs.indexOf(n);
+      if (i >= 0 && sibs.length) {
+        var next = sibs[(i + (e.key === 'ArrowDown' ? 1 : -1) + sibs.length) % sibs.length];
+        next.el.focus();
+      }
+    }
+  });
+
+  /* =========================================================================
+     CONTROLS
+     ========================================================================= */
+  document.getElementById('zin').addEventListener('click', function () {
+    userMoved = true;
+    zoomAt(window.innerWidth / 2, window.innerHeight / 2, 1.35, true);
+  });
+  document.getElementById('zout').addEventListener('click', function () {
+    userMoved = true;
+    zoomAt(window.innerWidth / 2, window.innerHeight / 2, 1 / 1.35, true);
+  });
+  document.getElementById('zfit').addEventListener('click', function () {
+    userMoved = true;
+    fit(true, 0);
+  });
+  document.getElementById('xall').addEventListener('click', function () {
+    userMoved = true;
+    setAll(true);
+  });
+  document.getElementById('call').addEventListener('click', function () {
+    userMoved = true;
+    setAll(false);
+  });
+
+  /* ---- wrap button: collapse / expand the toolbar ---- */
+  document.getElementById('twrap').addEventListener('click', function () {
+    var bar = document.querySelector('.controls');
+    var collapsed = bar.classList.toggle('collapsed');
+    var b = document.getElementById('twrap');
+    b.setAttribute('aria-expanded', String(!collapsed));
+    b.setAttribute('aria-label', collapsed ? 'Show toolbar' : 'Hide toolbar');
+    b.setAttribute('title', collapsed ? 'Show toolbar' : 'Hide toolbar');
+  });
+
+  /* ---- branch direction: left / both sides / right ---- */
+  function setMode(mode) {
+    if (mode === sideMode) return;
+    sideMode = mode;
+    userMoved = true;
+    assignSides();
+    render();
+    fit(true, levelFloor());
+    var btns = document.querySelectorAll('.modes button');
+    for (var i = 0; i < btns.length; i++) {
+      btns[i].setAttribute('aria-pressed', String(btns[i].getAttribute('data-mode') === mode));
+    }
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('.modes button'), function (b) {
+    b.addEventListener('click', function () { setMode(b.getAttribute('data-mode')); });
+  });
+
+  var rT = null;
+  window.addEventListener('resize', function () {
+    if (rT) clearTimeout(rT);
+    rT = setTimeout(function () {
+      if (!userMoved) fit(true, levelFloor());
+    }, 160);
+  });
+
+  /* =========================================================================
+     GO
+     ========================================================================= */
+  render();
+  fit(false, 0);
+})();
+</script>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
+</body>
+</html>
