@@ -684,19 +684,60 @@ gtag('config', 'G-B4YRC3S20V');
             ]
         },
         {
-            "name": "Unit 6: Stack, Subroutines, Interrupts, and Peripherals",
+            "name": "Unit 6: Stack, Subroutines, Counters, Delay & BCD Arithmetic",
             "children": [
                 {
-                    "name": "Stack, Subroutines, and Timing",
+                    "name": "Stack and Subroutines",
                     "children": [
                         {
                             "name": "Stack Operations: LIFO memory area managed by SP using PUSH and POP"
                         },
                         {
                             "name": "Subroutines: CALL and RET instructions storing return address on stack"
+                        }
+                    ]
+                },
+                {
+                    "name": "Counters and Time Delay Routines",
+                    "children": [
+                        {
+                            "name": "Developing Counters: Register or memory loop counters (e.g., DCR + JNZ) to repeat operations a fixed number of times"
                         },
                         {
                             "name": "IMP Question: Time delay loop design and calculation"
+                        }
+                    ]
+                },
+                {
+                    "name": "Code Conversion, BCD and 16-Bit Operations",
+                    "children": [
+                        {
+                            "name": "Code Conversion: Hex to BCD, BCD to binary, and binary to ASCII conversions using assembly programs"
+                        },
+                        {
+                            "name": "BCD Arithmetic: DAA instruction adjusts the accumulator result to packed BCD after addition"
+                        },
+                        {
+                            "name": "16-Bit Data Operations: Register pairs with DAD, LHLD, and SHLD for 16-bit arithmetic and data handling"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "Unit 7: Interfacing, Interrupts, 8259A & 8255A",
+            "children": [
+                {
+                    "name": "Interfacing Concepts and Ports",
+                    "children": [
+                        {
+                            "name": "Interfacing Concepts: Connecting I/O devices to the microprocessor through ports and handshaking signals"
+                        },
+                        {
+                            "name": "Ports: Input and output port addresses used for data transfer with IN and OUT instructions"
+                        },
+                        {
+                            "name": "Interfacing of I/O Devices: Memory-mapped and I/O-mapped interfacing of peripherals with the 8085"
                         }
                     ]
                 },
@@ -754,7 +795,7 @@ gtag('config', 'G-B4YRC3S20V');
             ]
         },
         {
-            "name": "Unit 7: Advanced Microprocessors (8086, 80286, 80386)",
+            "name": "Unit 8: Advanced Microprocessors (8086, 80286, 80386)",
             "children": [
                 {
                     "name": "8086 Microprocessor Architecture",
@@ -776,6 +817,23 @@ gtag('config', 'G-B4YRC3S20V');
                         },
                         {
                             "name": "IMP Question: Minimum mode vs Maximum mode operations"
+                        },
+                        {
+                            "name": "Pin Functions: 40-pin DIP with AD0-AD15 multiplexed address/data bus and MN/MX mode select pin"
+                        }
+                    ]
+                },
+                {
+                    "name": "Programming Model, Data Types and Instruction Set",
+                    "children": [
+                        {
+                            "name": "Programming Model: General, segment, pointer and index registers, instruction pointer, and flag register"
+                        },
+                        {
+                            "name": "Data Types: Byte, word, doubleword, and other operand sizes supported by the processor"
+                        },
+                        {
+                            "name": "Instruction Set: Data transfer, arithmetic, logical, branch, and processor control instruction groups"
                         }
                     ]
                 },
@@ -793,6 +851,12 @@ gtag('config', 'G-B4YRC3S20V');
                         },
                         {
                             "name": "IMP Question: 80286 and 80386 architectures, programming models, and memory management"
+                        },
+                        {
+                            "name": "Segments and Its Types: Code, data, stack, and extra segments; descriptor-based segments in protected mode"
+                        },
+                        {
+                            "name": "Segment Descriptor, Descriptor Table and Selector: Descriptor defines segment base, limit, and access rights; selector indexes the descriptor table"
                         }
                     ]
                 }
