@@ -593,10 +593,13 @@
 
   var MESSAGES = [
     "Kyu nahi ho rahi padhai?",
-    "Exam paas hai, notes kholo",
-    "Orb baad me, padhai pehle",
-    "Ek chapter khatam karo, phir boop",
-    "Marks orb dekhne se nahi milte"
+    "Padhai likhai me dhyaan lagao, IAS YAS bano",
+    "Kal se pakka padhunga, wo kal kab aayega?",
+    "Notes sirf download kiye hain ya khole bhi hain?",
+    "Mummy ko bolu kya, padhai nahi ho rahi?",
+    "Exam hall me orb bachane nahi aayega",
+    "Phone chalane me PhD, padhai me back",
+    "Syllabus dekhte hi neend aa jati hai kya?"
   ];
   var msgIdx = 0, bubbleTimer = 0, clickStreak = 0, streakTimer = 0;
   function showBubble() {
