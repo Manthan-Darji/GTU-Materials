@@ -83,7 +83,17 @@
     "background:radial-gradient(circle at 32% 28%,#f6f2ff,hsl(268 100% 68%) 45%,hsl(142 100% 55%) 85%);",
     "filter:drop-shadow(0 6px 18px rgba(26,255,140,.35)) drop-shadow(0 0 26px rgba(166,77,255,.30))}",
     ".orb-eyes{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}",
-    "@media (prefers-reduced-motion:reduce){.orb-breathe{animation:none}.orb-face{transition:none}}"
+    ".orb-bubble{position:absolute;bottom:calc(100% + 14px);right:2px;width:max-content;max-width:230px;",
+    "background:#121212;color:#f2f2f2;border:1.5px solid hsl(142 100% 55%);border-radius:14px 14px 4px 14px;",
+    "padding:10px 14px;font-size:14px;line-height:1.35;font-weight:600;text-align:left;pointer-events:none;",
+    "opacity:0;transform:translateY(8px) scale(.8);transform-origin:85% 100%;",
+    "transition:opacity .25s ease,transform .35s cubic-bezier(.23,1.6,.32,1);",
+    "box-shadow:0 8px 24px rgba(0,0,0,.55),0 0 18px rgba(26,255,140,.18)}",
+    ".orb-bubble.show{opacity:1;transform:none}",
+    ".orb-bubble::after{content:'';position:absolute;bottom:-7px;right:26px;width:12px;height:12px;",
+    "background:#121212;border-right:1.5px solid hsl(142 100% 55%);border-bottom:1.5px solid hsl(142 100% 55%);",
+    "transform:rotate(45deg);border-bottom-right-radius:3px}",
+    "@media (prefers-reduced-motion:reduce){.orb-breathe{animation:none}.orb-face{transition:none}.orb-bubble{transition:none}}"
   ].join("");
   document.head.appendChild(style);
 
@@ -100,7 +110,8 @@
     '<rect class="orb-eye-r" fill="' + FEATURE + '"></rect>' +
     '<path class="orb-dizzy-l" fill="none" stroke="' + FEATURE + '" stroke-width="3" stroke-linecap="round" style="display:none"></path>' +
     '<path class="orb-dizzy-r" fill="none" stroke="' + FEATURE + '" stroke-width="3" stroke-linecap="round" style="display:none"></path>' +
-    "</svg></span></span>";
+    "</svg></span></span>" +
+    '<span class="orb-bubble" aria-hidden="true"></span>';
   document.body.appendChild(btn);
 
   var hopEl = btn.querySelector(".orb-hop");
@@ -109,6 +120,7 @@
   var eyeL = btn.querySelector(".orb-eye-l");
   var eyeR = btn.querySelector(".orb-eye-r");
   var dizzyL = btn.querySelector(".orb-dizzy-l");
+  var bubble = btn.querySelector(".orb-bubble");
   var dizzyR = btn.querySelector(".orb-dizzy-r");
 
   var SPIRAL = "M0 0C-0.6 -4 5 -5 6 -0.6C7 4.5 1 8 -4 6C-9 4.5 -9.5 -2 -6 -6";
@@ -579,10 +591,34 @@
     setTimeout(function () { if (!hovering) setExpression("neutral"); }, 950);
   });
 
+  var MESSAGES = [
+    "Kyu nahi ho rahi padhai?",
+    "Exam paas hai, notes kholo",
+    "Orb baad me, padhai pehle",
+    "Ek chapter khatam karo, phir boop",
+    "Marks orb dekhne se nahi milte"
+  ];
+  var msgIdx = 0, bubbleTimer = 0, clickStreak = 0, streakTimer = 0;
+  function showBubble() {
+    bubble.textContent = MESSAGES[msgIdx % MESSAGES.length];
+    msgIdx++;
+    bubble.classList.add("show");
+    clearTimeout(bubbleTimer);
+    bubbleTimer = setTimeout(function () { bubble.classList.remove("show"); }, 4000);
+  }
+  function hideBubble() {
+    clearTimeout(bubbleTimer);
+    bubble.classList.remove("show");
+  }
+
   var clickTimes = [];
   btn.addEventListener("click", function () {
     lastPointer = Date.now();
     var now = Date.now();
+    clickStreak++;
+    clearTimeout(streakTimer);
+    streakTimer = setTimeout(function () { clickStreak = 0; }, 4000);
+    if (clickStreak >= 3) { clickStreak = 0; showBubble(); }
     clickTimes = clickTimes.filter(function (t) { return now - t < 2200; });
     clickTimes.push(now);
     energyTarget = 1;
@@ -590,6 +626,7 @@
     if (clickTimes.length >= 5) {
       /* booped too much: dizzy spiral + wobble */
       clickTimes = [];
+      hideBubble();
       setExpression("dizzy", 2600);
       hopEl.classList.remove("hopping");
       hopEl.classList.add("wobbling");
