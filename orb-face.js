@@ -93,7 +93,27 @@
     ".orb-bubble::after{content:'';position:absolute;bottom:-7px;right:26px;width:12px;height:12px;",
     "background:#121212;border-right:1.5px solid hsl(142 100% 55%);border-bottom:1.5px solid hsl(142 100% 55%);",
     "transform:rotate(45deg);border-bottom-right-radius:3px}",
-    "@media (prefers-reduced-motion:reduce){.orb-breathe{animation:none}.orb-face{transition:none}.orb-bubble{transition:none}}"
+    ".orb-face{touch-action:none}",
+    ".orb-face.dragging{transition:none;cursor:grabbing}",
+    ".orb-lean{position:absolute;inset:0;transition:transform .35s ease-out}",
+    ".orb-hop.spinning{animation:orb-spin .75s cubic-bezier(.23,1,.32,1)}",
+    "@keyframes orb-spin{0%{transform:rotate(0) scale(1)}40%{transform:rotate(200deg) scale(1.12)}100%{transform:rotate(360deg) scale(1)}}",
+    ".orb-hop.boinging{animation:orb-boing .9s cubic-bezier(.23,1,.32,1)}",
+    "@keyframes orb-boing{0%{transform:scale(1.15,.82) translateY(5px)}35%{transform:scale(.9,1.14) translateY(-42px)}",
+    "60%{transform:scale(1.08,.9) translateY(0)}80%{transform:scale(.97,1.05) translateY(-10px)}100%{transform:scale(1,1) translateY(0)}}",
+    ".orb-hop.charging{animation:orb-charge .28s ease-in-out infinite alternate}",
+    "@keyframes orb-charge{from{transform:scale(1.1) rotate(-2deg)}to{transform:scale(1.16) rotate(2deg)}}",
+    ".orb-blush{position:absolute;top:55%;width:19%;height:12%;border-radius:50%;pointer-events:none;opacity:0;",
+    "background:radial-gradient(ellipse at center,rgba(255,110,160,.85),rgba(255,110,160,0) 70%);transition:opacity .45s ease}",
+    ".orb-blush-l{left:10%}.orb-blush-r{right:10%}",
+    ".orb-face.blushing .orb-blush{opacity:.8}",
+    ".orb-spark{position:absolute;left:50%;top:50%;width:8px;height:8px;border-radius:50%;pointer-events:none;",
+    "animation:orb-spark .85s cubic-bezier(.17,.84,.44,1) forwards}",
+    "@keyframes orb-spark{0%{transform:translate(-50%,-50%) scale(1.15);opacity:1}",
+    "65%{opacity:1}",
+    "100%{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(.2);opacity:0}}",
+    "@media (prefers-reduced-motion:reduce){.orb-breathe{animation:none}.orb-face{transition:none}.orb-bubble{transition:none}",
+    ".orb-hop.spinning,.orb-hop.boinging,.orb-hop.charging{animation:none}.orb-spark{display:none}.orb-lean{transition:none}}"
   ].join("");
   document.head.appendChild(style);
 
@@ -102,7 +122,7 @@
   btn.type = "button";
   btn.setAttribute("aria-label", "Orb companion. Click to boop.");
   btn.innerHTML =
-    '<span class="orb-breathe"><span class="orb-hop">' +
+    '<span class="orb-lean"><span class="orb-breathe"><span class="orb-hop">' +
     '<canvas class="orb-canvas" aria-hidden="true"></canvas>' +
     '<span class="orb-fallback" aria-hidden="true"></span>' +
     '<svg class="orb-eyes" viewBox="0 0 100 100" aria-hidden="true">' +
@@ -110,11 +130,15 @@
     '<rect class="orb-eye-r" fill="' + FEATURE + '"></rect>' +
     '<path class="orb-dizzy-l" fill="none" stroke="' + FEATURE + '" stroke-width="3" stroke-linecap="round" style="display:none"></path>' +
     '<path class="orb-dizzy-r" fill="none" stroke="' + FEATURE + '" stroke-width="3" stroke-linecap="round" style="display:none"></path>' +
-    "</svg></span></span>" +
+    "</svg>" +
+    '<span class="orb-blush orb-blush-l" aria-hidden="true"></span>' +
+    '<span class="orb-blush orb-blush-r" aria-hidden="true"></span>' +
+    "</span></span></span>" +
     '<span class="orb-bubble" aria-hidden="true"></span>';
   document.body.appendChild(btn);
 
   var hopEl = btn.querySelector(".orb-hop");
+  var leanEl = btn.querySelector(".orb-lean");
   var canvas = btn.querySelector(".orb-canvas");
   var fallback = btn.querySelector(".orb-fallback");
   var eyeL = btn.querySelector(".orb-eye-l");
@@ -517,11 +541,16 @@
 
   /* ---------- behaviour ---------- */
   function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+  var lastIdleBubble = 0;
 
   /* idle emotion cycle */
   function idleCycle() {
     if (!reduceMotion && !hovering && Date.now() > holdUntil) {
       var idleFor = Date.now() - lastPointer;
+      if (idleFor > 75000 && Date.now() - lastIdleBubble > 75000) {
+        lastIdleBubble = Date.now();
+        showBubble();
+      }
       if (idleFor > 45000) {
         setExpression("sleepy");
         gazeTarget = { x: 0, y: 3 };
@@ -549,26 +578,74 @@
   }
 
   /* gaze follows pointer */
+  var circleAcc = 0, circleLastAng = null, circleLastT = 0, circleCooldown = 0;
   window.addEventListener("pointermove", function (e) {
     var wasSleepy = currentName === "sleepy";
     lastPointer = Date.now();
     if (reduceMotion) return;
     if (wasSleepy) setExpression("surprised", 800);
-    if (["doubtful", "confused", "focused"].indexOf(currentName) >= 0 && !hovering) return;
     var rect = btn.getBoundingClientRect();
     var dx = e.clientX - (rect.left + rect.width / 2);
     var dy = e.clientY - (rect.top + rect.height / 2);
     var dist = Math.sqrt(dx * dx + dy * dy);
-    var reach = Math.min(1, dist / GAZE_FALLOFF) * GAZE_RANGE;
     var ang = Math.atan2(dy, dx);
+    /* body leans toward the cursor */
+    if (!dragging) {
+      var lean = Math.max(-7, Math.min(7, dx / 55));
+      leanEl.style.transform = "rotate(" + lean.toFixed(2) + "deg)";
+    }
+    /* circling the cursor around the orb makes it dizzy-confused */
+    var nowMs = Date.now();
+    if (dist < 300 && dist > 40) {
+      if (circleLastAng !== null && nowMs - circleLastT < 1600) {
+        var da = ang - circleLastAng;
+        while (da > Math.PI) da -= Math.PI * 2;
+        while (da < -Math.PI) da += Math.PI * 2;
+        circleAcc += Math.abs(da);
+        if (circleAcc > Math.PI * 3 && nowMs > circleCooldown) {
+          circleAcc = 0;
+          circleCooldown = nowMs + 6000;
+          setExpression("confused", 1600);
+          hopEl.classList.remove("wobbling");
+          void hopEl.offsetWidth;
+          hopEl.classList.add("wobbling");
+          setTimeout(function () { hopEl.classList.remove("wobbling"); }, 1100);
+        }
+      } else {
+        circleAcc = 0;
+      }
+      circleLastAng = ang;
+      circleLastT = nowMs;
+    } else {
+      circleLastAng = null;
+      circleAcc = 0;
+    }
+    if (["doubtful", "confused", "focused"].indexOf(currentName) >= 0 && !hovering) return;
+    var reach = Math.min(1, dist / GAZE_FALLOFF) * GAZE_RANGE;
     gazeTarget = { x: Math.cos(ang) * reach, y: Math.sin(ang) * reach };
   }, { passive: true });
 
   /* scroll: focused glance */
-  var scrollTimer = 0;
+  var scrollTimer = 0, lastScrollY = window.scrollY, scrollBurst = 0, scrollBurstT = 0, scrollCooldown = 0;
   window.addEventListener("scroll", function () {
     lastPointer = Date.now();
-    if (reduceMotion || hovering || Date.now() < holdUntil) return;
+    if (reduceMotion || hovering) return;
+    var nowMs = Date.now();
+    var dy = Math.abs(window.scrollY - lastScrollY);
+    lastScrollY = window.scrollY;
+    if (nowMs - scrollBurstT > 350) { scrollBurst = 0; scrollBurstT = nowMs; }
+    scrollBurst += dy;
+    if (scrollBurst > 900 && nowMs > scrollCooldown) {
+      scrollCooldown = nowMs + 4500;
+      scrollBurst = 0;
+      setExpression("confused", 1300);
+      hopEl.classList.remove("wobbling");
+      void hopEl.offsetWidth;
+      hopEl.classList.add("wobbling");
+      setTimeout(function () { hopEl.classList.remove("wobbling"); }, 1100);
+      return;
+    }
+    if (Date.now() < holdUntil) return;
     setExpression("focused", 1100);
     clearTimeout(scrollTimer);
     scrollTimer = setTimeout(function () {
@@ -577,15 +654,26 @@
   }, { passive: true });
 
   /* hover / click */
+  var shyTimer = 0;
   btn.addEventListener("pointerenter", function () {
     hovering = true;
     lastPointer = Date.now();
     setExpression("alert", 600);
     energyTarget = 0.7;
     setTimeout(function () { if (hovering) setExpression("excited"); }, 450);
+    clearTimeout(shyTimer);
+    shyTimer = setTimeout(function () {
+      if (hovering && !dragging) {
+        setExpression("shy", 2600);
+        btn.classList.add("blushing");
+        setTimeout(function () { btn.classList.remove("blushing"); }, 2600);
+      }
+    }, 2100);
   });
   btn.addEventListener("pointerleave", function () {
     hovering = false;
+    clearTimeout(shyTimer);
+    btn.classList.remove("blushing");
     energyTarget = 0.25;
     setExpression("content", 900);
     setTimeout(function () { if (!hovering) setExpression("neutral"); }, 950);
@@ -601,10 +689,22 @@
     "Phone chalane me PhD, padhai me back",
     "Syllabus dekhte hi neend aa jati hai kya?"
   ];
+  try {
+    var istHour = parseInt(new Intl.DateTimeFormat("en-IN", {
+      hour: "numeric", hour12: false, timeZone: "Asia/Kolkata"
+    }).format(new Date()), 10);
+    if (istHour >= 23 || istHour < 5) {
+      MESSAGES.unshift("Itni raat ko bhi padhai nahi ho rahi?");
+    }
+  } catch (e) { /* timezone lookup is best-effort */ }
   var msgIdx = 0, bubbleTimer = 0, clickStreak = 0, streakTimer = 0;
-  function showBubble() {
-    bubble.textContent = MESSAGES[msgIdx % MESSAGES.length];
-    msgIdx++;
+  function showBubble(text) {
+    if (text) {
+      bubble.textContent = text;
+    } else {
+      bubble.textContent = MESSAGES[msgIdx % MESSAGES.length];
+      msgIdx++;
+    }
     bubble.classList.add("show");
     clearTimeout(bubbleTimer);
     bubbleTimer = setTimeout(function () { bubble.classList.remove("show"); }, 4000);
@@ -614,14 +714,38 @@
     bubble.classList.remove("show");
   }
 
+  var SPARK_COLORS = ["hsl(142 100% 55%)", "hsl(268 100% 72%)", "#f6f2ff", "hsl(142 100% 75%)"];
+  function sparkleBurst() {
+    if (reduceMotion) return;
+    for (var i = 0; i < 9; i++) {
+      var s = document.createElement("span");
+      s.className = "orb-spark";
+      var a = (Math.PI * 2 * i) / 9 + Math.random() * 0.5;
+      var d = 44 + Math.random() * 34;
+      s.style.setProperty("--dx", (Math.cos(a) * d).toFixed(1) + "px");
+      s.style.setProperty("--dy", (Math.sin(a) * d).toFixed(1) + "px");
+      s.style.background = SPARK_COLORS[i % SPARK_COLORS.length];
+      btn.appendChild(s);
+      (function (el) {
+        setTimeout(function () { el.remove(); }, 900);
+      })(s);
+    }
+  }
+  var suppressClick = false, totalClicks = 0;
+
   var clickTimes = [];
   btn.addEventListener("click", function () {
     lastPointer = Date.now();
+    if (suppressClick) { suppressClick = false; return; }
     var now = Date.now();
+    totalClicks++;
+    sparkleBurst();
+    if (totalClicks === 10) showBubble("10 baar boop kar liya, ab padhai?");
+    else if (totalClicks === 25) showBubble("25 boop! Orb thak gaya, tum nahi?");
     clickStreak++;
     clearTimeout(streakTimer);
     streakTimer = setTimeout(function () { clickStreak = 0; }, 4000);
-    if (clickStreak >= 3) { clickStreak = 0; showBubble(); }
+    if (clickStreak >= 3) { clickStreak = 0; if (totalClicks !== 10 && totalClicks !== 25) showBubble(); }
     clickTimes = clickTimes.filter(function (t) { return now - t < 2200; });
     clickTimes.push(now);
     energyTarget = 1;
@@ -648,6 +772,124 @@
       hopEl.classList.remove("hopping");
       if (!hovering) setExpression("neutral");
     }, 1650);
+  });
+
+  /* ---------- extra actions: drag, long-press, double-click spin ---------- */
+  var dragging = false, dragMoved = false, dragStartX = 0, dragStartY = 0;
+  var pressTimer = 0, charging = false;
+  btn.addEventListener("pointerdown", function (e) {
+    lastPointer = Date.now();
+    dragMoved = false;
+    dragStartX = e.clientX;
+    dragStartY = e.clientY;
+    try { btn.setPointerCapture(e.pointerId); } catch (err) { /* capture is best-effort */ }
+    clearTimeout(pressTimer);
+    pressTimer = setTimeout(function () {
+      if (!dragMoved && !reduceMotion) {
+        charging = true;
+        hopEl.classList.add("charging");
+        setExpression("excited");
+        energyTarget = 1;
+      }
+    }, 620);
+  });
+  btn.addEventListener("pointermove", function (e) {
+    if (!e.buttons) return;
+    var dx = e.clientX - dragStartX;
+    var dy = e.clientY - dragStartY;
+    if (!dragMoved && Math.sqrt(dx * dx + dy * dy) > 9) {
+      dragMoved = true;
+      dragging = true;
+      clearTimeout(pressTimer);
+      if (charging) { charging = false; hopEl.classList.remove("charging"); }
+      btn.classList.add("dragging");
+      btn.classList.remove("blushing");
+      setExpression("surprised");
+      energyTarget = 0.9;
+    }
+    if (dragging) {
+      btn.style.transform = "translate(" + dx + "px," + dy + "px) scale(1.05)";
+    }
+  });
+  function endPress() {
+    clearTimeout(pressTimer);
+    if (charging) {
+      charging = false;
+      suppressClick = true;
+      hopEl.classList.remove("charging");
+      hopEl.classList.remove("boinging", "hopping");
+      void hopEl.offsetWidth;
+      hopEl.classList.add("boinging");
+      setExpression("excited", 1500);
+      sparkleBurst();
+      showBubble();
+      setTimeout(function () { hopEl.classList.remove("boinging"); }, 950);
+      return;
+    }
+    if (dragging) {
+      dragging = false;
+      suppressClick = true;
+      btn.classList.remove("dragging");
+      btn.style.transition = "transform .85s cubic-bezier(.23,1.55,.32,1)";
+      btn.style.transform = "";
+      setExpression("happy", 1300);
+      setTimeout(function () { btn.style.transition = ""; }, 900);
+    }
+  }
+  btn.addEventListener("pointerup", endPress);
+  btn.addEventListener("pointercancel", endPress);
+
+  btn.addEventListener("dblclick", function () {
+    if (reduceMotion) return;
+    clickStreak = 0;
+    hopEl.classList.remove("spinning", "hopping", "wobbling");
+    void hopEl.offsetWidth;
+    hopEl.classList.add("spinning");
+    setExpression("love", 1600);
+    sparkleBurst();
+    setTimeout(function () { hopEl.classList.remove("spinning"); }, 800);
+  });
+
+  /* Don't Click hover warning (GTU-Materials pages) */
+  var dontClickLink = document.querySelector(".dontclick a");
+  var dontClickCooldown = 0;
+  if (dontClickLink) {
+    dontClickLink.addEventListener("pointerenter", function () {
+      var nowMs = Date.now();
+      if (nowMs < dontClickCooldown) return;
+      dontClickCooldown = nowMs + 25000;
+      setExpression("alert", 1500);
+      showBubble("Mat karna, bola tha na!");
+    });
+  }
+
+  /* type "padhai" anywhere: easter egg */
+  var typeBuf = "";
+  window.addEventListener("keydown", function (e) {
+    if (!e.key || e.key.length !== 1) return;
+    typeBuf = (typeBuf + e.key.toLowerCase()).slice(-6);
+    if (typeBuf === "padhai") {
+      typeBuf = "";
+      setExpression("love", 2200);
+      sparkleBurst();
+      showBubble("Padhai! Yahi sunna tha");
+    }
+  });
+
+  /* window resize startle */
+  var resizeStartleT = 0, resizeCooldown = 0;
+  window.addEventListener("resize", function () {
+    clearTimeout(resizeStartleT);
+    resizeStartleT = setTimeout(function () {
+      var nowMs = Date.now();
+      if (reduceMotion || nowMs < resizeCooldown) return;
+      resizeCooldown = nowMs + 8000;
+      setExpression("surprised", 1000);
+      hopEl.classList.remove("hopping");
+      void hopEl.offsetWidth;
+      hopEl.classList.add("hopping");
+      setTimeout(function () { hopEl.classList.remove("hopping"); }, 900);
+    }, 350);
   });
 
   /* entrance */
